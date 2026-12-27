@@ -549,5 +549,33 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
 })();
 </script>
 
+
+<script>
+(function(){
+function initDailyRhythm(){
+ const start=document.getElementById('sqStart');
+ if(!start)return;
+ if(document.getElementById('sqDailyRhythm'))return;
+ const hour=new Date().getHours();
+ let data;
+ if(hour>=5&&hour<12){data={phase:'MORNING ADVENTURE',title:'今日の小さな攻略を始めよう。',text:'今日、少しだけ楽にしたいことを一つ選ぼう。',noah:'悩む時間があるなら、まず一つ選びなさい。',button:'今日の冒険を選ぶ',target:'sqCards'}}
+ else if(hour>=18||hour<5){data={phase:'NIGHT ADVENTURE',title:'明日の自分に道を残そう。',text:'今日できなかったことがあってもいい。明日の入口を一つ作ろう。',noah:'今日はここまで。反省会で夜更かしするんじゃないわよ。',button:'明日の予告を見る',target:'sqTomorrow'}}
+ else{data={phase:'AFTERNOON ADVENTURE',title:'午後の小さな停滞を攻略しよう。',text:'5分だけ、今の自分を助ける行動を選ぼう。',noah:'まだ今日の冒険は終わってないわよ。',button:'冒険を選ぶ',target:'sqCards'}}
+ const box=document.createElement('section');box.id='sqDailyRhythm';
+ box.style.cssText='margin:12px 0 18px;padding:17px;border-radius:17px;border:1px solid rgba(210,175,110,.4);background:linear-gradient(135deg,rgba(150,120,75,.19),rgba(80,65,45,.10))';
+ const phase=document.createElement('div');phase.textContent=data.phase;phase.style.cssText='font-size:11px;letter-spacing:.14em;opacity:.7';
+ const title=document.createElement('div');title.textContent=data.title;title.style.cssText='font-size:19px;font-weight:bold;margin:11px 0';
+ const text=document.createElement('div');text.textContent=data.text;text.style.cssText='font-size:14px;line-height:1.8';
+ const quote=document.createElement('div');quote.textContent='ノア「'+data.noah+'」';quote.style.cssText='font-size:13px;line-height:1.8;margin-top:12px;opacity:.85';
+ const button=document.createElement('button');button.type='button';button.textContent=data.button;
+ button.style.cssText='display:block;width:100%;min-height:44px;margin-top:14px;border:0;border-radius:12px;background:rgba(190,155,95,.28);color:inherit;font-weight:bold;font-size:14px;cursor:pointer';
+ button.addEventListener('click',function(){const target=document.getElementById(data.target);if(target)target.scrollIntoView({behavior:'smooth',block:'start'})});
+ box.append(phase,title,text,quote,button);
+ start.parentNode.insertBefore(box,start);
+}
+if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',initDailyRhythm,{once:true})}else{initDailyRhythm()}
+})();
+</script>
+
 </section>
 </body></html>
