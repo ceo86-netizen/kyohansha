@@ -716,5 +716,54 @@ if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded"
 })();
 </script>
 
+
+<script>
+(()=>{
+const KEY="sqGoalCheckV1";
+const $=id=>document.getElementById(id);
+function read(){try{return JSON.parse(localStorage.getItem(KEY)||"{}")}catch(_){return{}}}
+function save(data){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(_){}}
+function setup(){
+ const begin=$("sqBegin"),finish=$("sqFinish"),result=$("sqResultPanel"),plan=$("sqPlan");
+ if(!begin||!finish||!result||!plan)return;
+ if($("sqGoalBox"))return;
+ const box=document.createElement("section");
+ box.id="sqGoalBox";
+ box.style.cssText="margin:14px 0;padding:14px;border:1px solid #9b8aa7;border-radius:14px";
+ box.innerHTML='<label for="sqGoalInput" style="display:block;font-weight:bold">今日の冒険、何ができたら成功？</label><input id="sqGoalInput" type="text" maxlength="100" placeholder="例：机の上の紙を3枚整理する" style="box-sizing:border-box;width:100%;margin-top:10px;padding:12px;border-radius:10px;border:1px solid #999;background:transparent;color:inherit"><p style="font-size:12px;margin:8px 0 0">小さくていい。自分で成功と言える目印を決めよう。</p>';
+ plan.insertAdjacentElement("afterend",box);
+ const check=document.createElement("section");
+ check.id="sqGoalResult";check.hidden=true;
+ check.style.cssText="margin:14px 0;padding:14px;border:1px solid #9b8aa7;border-radius:14px";
+ check.innerHTML='<p style="font-weight:bold;margin:0 0 8px">今日の冒険を振り返ろう</p><p id="sqGoalSummary" style="margin:0 0 12px"></p><div style="display:grid;gap:8px"><button type="button" data-result="できた">できた！</button><button type="button" data-result="少しできた">少しできた</button><button type="button" data-result="今回は難しかった">今回は難しかった</button></div><p id="sqGoalMessage" aria-live="polite" style="font-size:13px;margin:10px 0 0"></p>';
+ result.appendChild(check);
+ begin.addEventListener("click",()=>{
+  const goal=$("sqGoalInput").value.trim();
+  const data=read();
+  data.goal=goal;
+  data.date=new Date().toLocaleDateString("sv-SE");
+  delete data.result;
+  save(data);
+ });
+ finish.addEventListener("click",()=>{
+  setTimeout(()=>{
+   const data=read();
+   $("sqGoalSummary").textContent=data.goal?("成功条件：「"+data.goal+"」"):"成功条件は未入力です。";
+   check.hidden=false;
+  },100);
+ });
+ check.querySelectorAll("button[data-result]").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+   const data=read();
+   data.result=btn.dataset.result;
+   save(data);
+   $("sqGoalMessage").textContent="記録した。"+btn.dataset.result+"。";
+  });
+ });
+}
+if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",setup,{once:true})}else{setup()}
+})();
+</script>
+
 </section>
 </body></html>
