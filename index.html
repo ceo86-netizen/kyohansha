@@ -60,8 +60,8 @@ textarea{width:100%;min-height:120px;padding:16px;margin-top:12px;border:1px sol
 <button id="bgmButton" class="bgm-button" type="button" aria-label="BGMを再生" aria-pressed="false">♪</button>
 <audio id="bgm" src="moonlight-violin.mp3" loop preload="none"></audio>
 <div class="tag">共犯者</div>
-<h1>今日の生活を、数%だけ良くする実験をしよう。</h1>
-<button class="primary" onclick="labOpen()">生活改善の実験室を始める</button>
+<h1>これは、あなたの人生を冒険にするアプリです。</h1><p>毎朝、カードを1枚引いて、5分だけ冒険してください。ノアが全部、記録します。</p><img src="noah.webp" alt="ノア" style="width:140px;max-height:220px;object-fit:contain;animation:naFloat 2.4s ease-in-out infinite">
+<button class="primary" onclick="naOpen()">ノアと暮らしの冒険帳を始める</button>
 <button onclick="openAmbush()">襲撃を受ける</button>
 <button onclick="start('pair')">共犯者を作る</button>
 <button onclick="openSeal()">封をする</button>
@@ -286,6 +286,46 @@ textarea{width:100%;min-height:120px;padding:16px;margin-top:12px;border:1px sol
 <div id="labCurrent"></div>
 <h3>冒険の足跡</h3>
 <div id="labLogs"></div>
+<button onclick="goHome()">入口へ戻る</button>
+</section>
+<section id="noahAdventure" class="screen">
+<style>
+#noahAdventure{background:#171923;color:#f5f1e9;padding:18px;border-radius:18px}
+#noahAdventure *{box-sizing:border-box}
+#noahAdventure h2{margin:4px 0;text-align:center}
+#noahAdventure .naSub{text-align:center;color:#aaa;font-size:13px}
+#noahAdventure .naTop{display:flex;gap:12px;align-items:flex-end;margin:16px 0}
+#noahAdventure .naBubble{flex:1;background:#fff;color:#222;border-radius:16px;padding:13px;line-height:1.6;position:relative}
+#noahAdventure .naNoah{width:110px;max-height:150px;object-fit:contain;animation:naFloat 2.4s ease-in-out infinite}
+@keyframes naFloat{50%{transform:translateY(-6px)}}
+#noahAdventure .naIntro{border:1px solid #555;border-radius:14px;padding:14px;line-height:1.8;background:#101118}
+#noahAdventure .naStats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0}
+#noahAdventure .naStats div{border:1px solid #444;border-radius:12px;padding:10px;text-align:center}
+#noahAdventure .naStats b{display:block;font-size:22px}
+#noahAdventure label{display:block;margin:13px 0 5px;font-size:14px}
+#noahAdventure input,#noahAdventure textarea,#noahAdventure select{width:100%;padding:12px;border:1px solid #555;border-radius:10px;background:#101118;color:#fff}
+#noahAdventure button{width:100%;padding:13px;margin-top:10px;border:0;border-radius:10px;background:#f0d48a;color:#171923;font-weight:bold}
+#noahAdventure .naCard{border:1px solid #555;border-radius:14px;padding:15px;margin:14px 0;animation:naIn .45s ease}
+@keyframes naIn{from{opacity:0;transform:translateY(10px) scale(.98)}}
+#noahAdventure .naLog{border-left:3px solid #888;padding:8px 12px;margin:10px 0;line-height:1.7}
+#noahAdventure .naMuted{color:#aaa;font-size:13px}
+</style>
+<h2>ノアと暮らしの冒険帳</h2>
+<p class="naSub">生活の小さな不便を、冒険に変えよう。</p>
+<div class="naTop"><div id="naBubble" class="naBubble"></div><img class="naNoah" src="noah.webp" alt="ノア"></div>
+<div id="naIntro" class="naIntro"><b>遊び方</b><br>① 今日の生活で「ちょっと嫌だ」と感じることを見つける。<br>② 5分以内で試せる作戦を決める。<br>③ 現実で試して、結果を記録する。<br>④ 冒険日誌に足跡が残り、ノアが反応する。<br><button onclick="naCloseIntro()">冒険を始める</button></div>
+<div class="naStats"><div><b id="naDays">0</b>冒険日数</div><div><b id="naImproved">0</b>改善した回数</div><div><b id="naRate">0%</b>成功率</div></div>
+<p id="naPrompt" class="naMuted"></p>
+<label>今日見つけた「ちょっと嫌なこと」</label>
+<input id="naProblem" placeholder="例：探し物に時間がかかる">
+<label>5分以内で試す作戦</label>
+<input id="naPlan" placeholder="例：置き場所を1か所に決める">
+<label>今の困り度</label>
+<select id="naBefore"><option value="1">1：少し気になる</option><option value="2">2：たまに困る</option><option value="3" selected>3：普通に困る</option><option value="4">4：かなり困る</option><option value="5">5：毎回つらい</option></select>
+<button onclick="naStart()">作戦を実行する</button>
+<div id="naCurrent"></div>
+<h3>冒険日誌</h3>
+<div id="naLogs"></div>
 <button onclick="goHome()">入口へ戻る</button>
 </section>
 </main>
@@ -660,6 +700,60 @@ function labRender(){
   const logs=document.getElementById('labLogs');
   logs.innerHTML=done.length?done.map(x=>'<div class="log"><b>'+x.date+'</b>｜'+labEsc(x.problem)+'<br>作戦：'+labEsc(x.plan)+'<br>困り度 '+x.before+' → '+x.after+'（'+x.status+'）<br>'+labEsc(x.note||'発見は未記録')+'</div>').join(''):'<p class="muted">まだ足跡はない。</p>';
   if(!cur)labSay(done.length?'start':'empty');
+}
+
+const naKey='noahAdventureV1';
+const naPrompts=['いつも後回しにしている小さなことは？','毎日、少しだけ時間を奪っていることは？','身の回りで、もっと楽にできそうなことは？','最近「面倒だな」と思った瞬間は？','明日の自分が喜びそうな準備は？','いつも探している物はない？','今日、少しだけ気持ちよくできそうな場所は？'];
+const naLines={start:'今日はどの不便を倒すの？大げさな目標はいらない。小さく試して、変化を確かめなさい。',started:'作戦開始。言い訳は後で聞く。まず現実で一度試してきなさい。',improved:'へえ、本当に少し良くなったみたいね。その工夫、記録しておく価値はある。',same:'変わらなかった？なら作戦が悪かっただけ。あなたがダメなわけじゃない。',worse:'悪化したならすぐ戻しなさい。実験は失敗も情報よ。',empty:'まだ足跡はない。最初の冒険を始めなさい。'};
+function naRead(){try{return JSON.parse(localStorage.getItem(naKey))||{introSeen:false,items:[]}}catch(e){return{introSeen:false,items:[]}}}
+function naWrite(d){localStorage.setItem(naKey,JSON.stringify(d))}
+function naSay(k){document.getElementById('naBubble').textContent=naLines[k]||k}
+function naEsc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function naOpen(){show('noahAdventure');naRender();}
+function naCloseIntro(){const d=naRead();d.introSeen=true;naWrite(d);document.getElementById('naIntro').style.display='none';naSay('start');}
+function naStart(){
+  const problem=document.getElementById('naProblem').value.trim();
+  const plan=document.getElementById('naPlan').value.trim();
+  const before=Number(document.getElementById('naBefore').value);
+  if(!problem||!plan){naSay('問題と作戦を入力して。曖昧な冒険は、たいてい迷子になる。');return}
+  const d=naRead();
+  d.items.unshift({id:Date.now(),date:new Date().toISOString().slice(0,10),problem,plan,before,after:null,note:'',status:'実験中'});
+  naWrite(d);naSay('started');naRender();
+}
+function naFinish(id){
+  const d=naRead(),x=d.items.find(v=>v.id===id);if(!x)return;
+  x.after=Number(document.getElementById('naAfter').value);
+  x.note=document.getElementById('naNote').value.trim();
+  x.status=x.after<x.before?'改善':x.after===x.before?'変化なし':'悪化';
+  naWrite(d);naSay(x.status==='改善'?'improved':x.status==='悪化'?'worse':'same');naRender();
+}
+function naRender(){
+  const d=naRead(),cur=d.items.find(x=>x.status==='実験中');
+  const done=d.items.filter(x=>x.after!==null);
+  const improved=done.filter(x=>x.status==='改善').length;
+  const dayIndex=Math.floor(Date.now()/86400000)%naPrompts.length;
+  document.getElementById('naPrompt').textContent='今日の問い：'+naPrompts[dayIndex];
+  document.getElementById('naIntro').style.display=d.introSeen?'none':'block';
+  document.getElementById('naDays').textContent=done.length;
+  document.getElementById('naImproved').textContent=improved;
+  document.getElementById('naRate').textContent=(done.length?Math.round(improved/done.length*100):0)+'%';
+  const area=document.getElementById('naCurrent');
+  if(cur){
+    area.innerHTML='';
+    const card=document.createElement('div');card.className='naCard';
+    const h=document.createElement('h3');h.textContent='実験中：'+cur.problem;
+    const p=document.createElement('p');p.textContent='作戦：'+cur.plan+'（困り度 '+cur.before+' → ?）';
+    const label=document.createElement('label');label.textContent='実験後の困り度';
+    const sel=document.createElement('select');sel.id='naAfter';
+    [1,2,3,4,5].forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent=n;if(n===cur.before)o.selected=true;sel.append(o)});
+    const note=document.createElement('textarea');note.id='naNote';note.placeholder='何が変わった？発見を記録';
+    const btn=document.createElement('button');btn.textContent='戦果を記録する';
+    btn.onclick=()=>naFinish(cur.id);
+    card.append(h,p,label,sel,note,btn);area.append(card);
+  }else area.innerHTML='';
+  const logs=document.getElementById('naLogs');
+  logs.innerHTML=done.length?done.map(x=>'<div class="naLog"><b>'+x.date+'</b>｜'+naEsc(x.problem)+'<br>作戦：'+naEsc(x.plan)+'<br>困り度 '+x.before+' → '+x.after+'（'+x.status+'）<br>'+naEsc(x.note||'発見は未記録')+'</div>').join(''):'<p class="naMuted">まだ足跡はない。</p>';
+  if(!cur)naSay(done.length?'start':'empty');
 }
 </script>
 </body>
