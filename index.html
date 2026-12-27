@@ -949,5 +949,236 @@ if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded"
 })();
 </script>
 
+<style>
+#noahGame{
+ position:fixed;inset:0;z-index:99999;
+ background:linear-gradient(180deg,#101c35,#263c48 65%,#17291f);
+ color:#fff;font-family:system-ui,sans-serif;
+ display:flex;flex-direction:column;align-items:center;
+ overflow:auto;padding:20px 18px;
+}
+#noahGame *{box-sizing:border-box}
+#noahGame .ng-title{font-size:12px;letter-spacing:3px;opacity:.65}
+#noahGame .ng-noah{height:180px;width:180px;object-fit:contain;
+ display:block;margin:12px auto 4px}
+#noahGame .ng-line{font-size:17px;font-weight:700;text-align:center;
+ margin:12px 0}
+#noahGame button{border:0;border-radius:14px;padding:15px;
+ font-size:16px;font-weight:bold;width:100%;color:#fff;
+ background:#a46b46;cursor:pointer}
+#noahGame .ng-sub{font-size:12px;opacity:.65;text-align:center}
+#noahGame .ng-card{background:#ffffff12;border:1px solid #ffffff35;
+ border-radius:16px;padding:15px;margin:8px 0;text-align:left}
+#noahGame .ng-card b{display:block;margin-bottom:5px}
+#noahGame .ng-card:active{background:#ffffff30}
+#noahGame .ng-enemy{font-size:21px;text-align:center;margin:12px}
+#noahGame .ng-hp{height:13px;background:#ffffff30;border-radius:20px;
+ overflow:hidden;width:100%;margin:10px 0}
+#noahGame .ng-hp div{height:100%;width:100%;background:#d65b65;
+ transition:width .5s}
+#noahGame .ng-time{font-size:48px;font-weight:800;
+ font-variant-numeric:tabular-nums;margin:12px}
+#noahGame .ng-hidden{display:none!important}
+#noahGame .ng-loot{font-size:23px;text-align:center;margin:15px}
+#noahGame .ng-shadow{font-size:30px;text-align:center;
+ color:#aeb5d0;filter:drop-shadow(0 0 12px #8d8cff)}
+#noahGame .ng-record{background:none;color:#aaa;font-size:12px;
+ padding:10px;width:auto}
+#noahGame .ng-flash{animation:ngFlash .5s}
+@keyframes ngFlash{50%{filter:brightness(2);transform:scale(1.05)}}
+</style>
+
+<div id="noahGame">
+ <div class="ng-title">NOAH'S ADVENTURE</div>
+ <img class="ng-noah" id="ngNoah" src="noah-01.webp">
+ <div class="ng-line" id="ngLine">退屈な一日に、敵が現れたわ。</div>
+
+ <section id="ngHome">
+  <button id="ngDraw">今日の冒険を引く</button>
+  <p class="ng-sub" id="ngStars">✦ 星のかけら 0</p>
+  <p class="ng-sub" id="ngTomorrow">明日、何かが現れる気がする……</p>
+  <button class="ng-record" id="ngRecord">記録</button>
+ </section>
+
+ <section id="ngCards" class="ng-hidden">
+  <p class="ng-sub">今日の遭遇を選んで。3つの道があるわ。</p>
+  <div id="ngCardList"></div>
+ </section>
+
+ <section id="ngPrepare" class="ng-hidden">
+  <div class="ng-enemy" id="ngEnemy"></div>
+  <p class="ng-line" id="ngTask"></p>
+  <p class="ng-sub">現実の5分が、敵への攻撃になる。</p>
+  <button id="ngStart">5分戦う</button>
+ </section>
+
+ <section id="ngBattle" class="ng-hidden">
+  <div class="ng-enemy" id="ngBattleEnemy"></div>
+  <div class="ng-hp"><div id="ngHP"></div></div>
+  <p class="ng-sub">ENEMY HP</p>
+  <div class="ng-time" id="ngTimer">05:00</div>
+  <img class="ng-noah" id="ngBattleNoah" src="noah-02.webp">
+  <div class="ng-line" id="ngBattleLine">手を動かして。私も見ているから。</div>
+  <p class="ng-sub" id="ngDamage">敵のHPが減っていく……</p>
+ </section>
+
+ <section id="ngWin" class="ng-hidden">
+  <div class="ng-enemy">VICTORY!</div>
+  <div class="ng-loot" id="ngLoot"></div>
+  <img class="ng-noah" id="ngWinNoah" src="noah-03.webp">
+  <div class="ng-line" id="ngWinLine">……まあ、悪くなかったわ。</div>
+  <p class="ng-sub" id="ngWinStars"></p>
+  <div class="ng-shadow" id="ngShadow">???</div>
+  <p class="ng-sub">明日の敵の影が見える……</p>
+ </section>
+</div>
+
+<script>
+(()=>{
+ const root=document.getElementById('noahGame');
+ if(root.dataset.ready)return;
+ root.dataset.ready='1';
+
+ const $=id=>document.getElementById(id);
+ const panels=['ngHome','ngCards','ngPrepare','ngBattle','ngWin'];
+ const tasks=[
+  ['🧹','部屋の一角を片付ける','掃除'],
+  ['📖','本を5分だけ読み進める','読書'],
+  ['✍️','勉強を5分だけ進める','勉強'],
+  ['🚶','外に出て5分歩く','散歩'],
+  ['💧','水回りをひとつ整える','家事'],
+  ['📝','頭の中を5分書き出す','整理']
+ ];
+ const enemies=[
+  ['🌑','先延ばしの影'],
+  ['👾','散らかりの魔物'],
+  ['🦇','集中力を奪う蝙蝠'],
+  ['👹','面倒くさがりの鬼'],
+  ['🐉','怠惰の小竜']
+ ];
+ const photos=Array.from({length:20},(_,i)=>
+  `noah-${String(i+1).padStart(2,'0')}.webp`);
+ let selected=null,started=0,timer=null,lastBucket=0;
+ let hp=100,enemy=null,won=false;
+
+ function panel(name){
+  panels.forEach(id=>$(id).classList.toggle('ng-hidden',id!==name));
+ }
+ function stars(){
+  return Number(localStorage.getItem('ngBattleStarsV1')||0);
+ }
+ function updateStars(){
+  $('ngStars').textContent='✦ 星のかけら '+stars();
+ }
+ function noah(id,n){
+  $(id).src=photos[(n+20)%20];
+ }
+ function tomorrowBoss(){
+  const d=new Date();
+  d.setDate(d.getDate()+1);
+  return enemies[(d.getDate()+d.getMonth())%enemies.length];
+ }
+ function home(){
+  panel('ngHome');
+  updateStars();
+  const b=tomorrowBoss();
+  $('ngTomorrow').textContent='明日の影：'+b[1]+' が近づいている……';
+  noah('ngNoah',new Date().getDate());
+ }
+ $('ngDraw').onclick=()=>{
+  panel('ngCards');
+  $('ngLine').textContent='どの敵に挑むか、選びなさい。';
+  const shuffled=[...tasks].sort(()=>Math.random()-.5).slice(0,3);
+  $('ngCardList').replaceChildren();
+  shuffled.forEach(t=>{
+   const b=document.createElement('button');
+   b.className='ng-card';
+   b.innerHTML='<b>'+t[0]+' '+t[1]+'</b><span class="ng-sub">'+
+    t[2]+'・5分</span>';
+   b.onclick=()=>{
+    selected=t;
+    enemy=enemies[Math.floor(Math.random()*enemies.length)];
+    $('ngEnemy').textContent=enemy[0]+' '+enemy[1];
+    $('ngTask').textContent=t[1];
+    $('ngLine').textContent='いい選択ね。逃げないこと。';
+    panel('ngPrepare');
+    noah('ngNoah',4);
+   };
+   $('ngCardList').append(b);
+  });
+ };
+ $('ngStart').onclick=()=>{
+  if(!selected||started)return;
+  started=Date.now();
+  hp=100;lastBucket=0;won=false;
+  $('ngBattleEnemy').textContent=enemy[0]+' '+enemy[1];
+  $('ngBattleLine').textContent='さあ、5分だけ本気を見せて。';
+  panel('ngBattle');
+  noah('ngBattleNoah',8);
+  timer=setInterval(tick,250);
+  tick();
+ };
+ function tick(){
+  const elapsed=Math.min(300000,Date.now()-started);
+  const left=Math.max(0,300000-elapsed);
+  const sec=Math.ceil(left/1000);
+  $('ngTimer').textContent=
+   String(Math.floor(sec/60)).padStart(2,'0')+':'+
+   String(sec%60).padStart(2,'0');
+  // 実時間に比例して敵のHPが減少
+  const bucket=Math.floor(elapsed/15000);
+  if(bucket>lastBucket){
+   lastBucket=bucket;
+   const critical=Math.random()<.16;
+   hp=Math.max(0,100-elapsed/3000);
+   if(critical){
+    $('ngBattleLine').textContent='CRITICAL!! ノア「やるじゃない」';
+    $('ngDamage').textContent='✦ クリティカル発生！';
+    $('ngBattleNoah').classList.remove('ng-flash');
+    void $('ngBattleNoah').offsetWidth;
+    $('ngBattleNoah').classList.add('ng-flash');
+    noah('ngBattleNoah',12+bucket%8);
+   }else{
+    $('ngBattleLine').textContent='その調子。敵が弱っているわ。';
+    $('ngDamage').textContent='攻撃成功！';
+   }
+  }
+  $('ngHP').style.width=Math.max(0,100-elapsed/3000)+'%';
+  if(left===0)finish();
+ }
+ function finish(){
+  if(won)return;
+  won=true;
+  clearInterval(timer);
+  timer=null;
+  const reward=Math.random()<.15?'💎 レア戦利品：月光の欠片':
+   ['⭐ 星のかけら','🪶 古びた羽根','🌿 小さな薬草'][
+    Math.floor(Math.random()*3)];
+  localStorage.setItem('ngBattleStarsV1',stars()+1);
+  localStorage.setItem('ngBattleLastV1',
+   JSON.stringify({date:new Date().toLocaleDateString('sv-SE'),
+   task:selected[1],reward}));
+  $('ngLoot').textContent=reward;
+  $('ngWinStars').textContent='✦ 星のかけら +1';
+  $('ngWinLine').textContent='5分を使い切ったわ。……認めてあげる。';
+  $('ngShadow').textContent='影：'+tomorrowBoss()[1];
+  panel('ngWin');
+  noah('ngWinNoah',18);
+ }
+ $('ngRecord').onclick=()=>{
+  root.style.display='none';
+  const ids=['sqHistory','sqGrowthBoard','sqDailyRhythm',
+   'sqAdventureStyle','sqReturnPanel','sqJourneyGoal',
+   'sqNextStep','sqBackup','sqTomorrowStep','sqPurposeBridge',
+   'sqGoalBox','sqFollowup','sqRestartPanel'];
+  ids.forEach(id=>{
+   const el=document.getElementById(id);
+   if(el)el.style.display='';
+  });
+ };
+ home();
+})();
+</script>
+
 </section>
 </body></html>
