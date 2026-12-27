@@ -854,5 +854,35 @@ if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded"
 })();
 </script>
 
+
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+function setNoah(file){
+ const wrap=$("sqNoahWrap");
+ if(!wrap)return;
+ const img=wrap.querySelector("img");
+ if(img)img.src=file;
+}
+function setup(){
+ const begin=$("sqBegin"),finish=$("sqFinish");
+ if(begin&&!begin.dataset.sqNoahVisualReady){
+  begin.dataset.sqNoahVisualReady="1";
+  begin.addEventListener("click",()=>setNoah("noah-03.webp"));
+ }
+ if(finish&&!finish.dataset.sqNoahVisualReady){
+  finish.dataset.sqNoahVisualReady="1";
+  finish.addEventListener("click",()=>setNoah("noah-14.webp"));
+ }
+ const cards=$("sqCards");
+ if(cards&&!cards.dataset.sqNoahVisualReady){
+  cards.dataset.sqNoahVisualReady="1";
+  cards.addEventListener("click",()=>setNoah("noah-02.webp"));
+ }
+}
+if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",setup,{once:true})}else{setup()}
+})();
+</script>
+
 </section>
 </body></html>
