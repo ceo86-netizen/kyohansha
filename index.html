@@ -196,5 +196,62 @@ tryPlay();
 renderHistory();
 })();
 </script>
+
+<style>
+#sqCards [data-sq-adventure]{position:relative}
+.sq-card-back{display:flex;flex-wrap:wrap;gap:4px;margin-top:9px;pointer-events:none}
+.sq-card-back span{display:inline-block;padding:3px 7px;border-radius:20px;background:#343d42;color:#fff;font-size:11px;line-height:1.5;border:1px solid #b99b68}
+#sqCards [data-sq-adventure].sq-card-selected{outline:2px solid #e6c98d;outline-offset:3px}
+#sqQuestReroll{margin:10px 0;padding:9px 13px;border-radius:20px;border:1px solid #b99b68;background:#42443d;color:#fff}
+</style>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const cards=$("sqCards");if(!cards)return;
+const quests=[
+{type:"探索",time:"5分",place:"玄関",name:"鍵の帰還地点を作る",problem:"出かけるとき、鍵を探してしまう。",plan:"鍵を置く場所を1か所だけ決め、今ある鍵をそこへ置く。帰宅後も同じ場所に戻す。",text:"鍵が消える謎を解け。帰る場所をひとつ決めよう。成功条件：次に出かけるとき、鍵を探さずに手に取れる。"},
+{type:"整備",time:"5分",place:"机",name:"机の一角を解放する",problem:"机の上に物があり、作業を始めにくい。",plan:"机の上から今使わない物を3つだけ移動する。手のひら2つ分の作業場所をあける。",text:"作業の拠点を整えろ。成功条件：すぐに作業できる空き場所ができる。"},
+{type:"準備",time:"5分",place:"玄関・部屋",name:"明日の自分を救出する",problem:"朝、必要な物を探したり準備したりして時間を使う。",plan:"明日使う物を1つ選び、目につく場所にまとめて置く。",text:"明日の朝に先回りしよう。成功条件：明日、その物を探さずに使える。"},
+{type:"発見",time:"5分",place:"部屋",name:"迷子になる物を救う",problem:"よく使う物の置き場所が毎回変わる。",plan:"よく探す物を1つ決め、定位置を作ってそこに戻す。",text:"迷子の道具を発見せよ。成功条件：次に使うとき、置き場所をすぐ思い出せる。"},
+{type:"実験",time:"5分",place:"スマホ",name:"スマホを開く前の一呼吸",problem:"目的がないままアプリを開いてしまう。",plan:"アプリを開く直前に、何をするためか一言で決める。目的が終わったら閉じる。",text:"開く前に目的を決めよう。成功条件：アプリを開く前に目的を言葉にできる。"},
+{type:"整備",time:"5分",place:"洗面所",name:"朝の小さな渋滞をなくす",problem:"朝に使う物が散らばっていて、準備が面倒。",plan:"朝に使う物を1つ選び、使う順番で取りやすい場所に置く。",text:"朝の渋滞を解消せよ。成功条件：次の朝、その物を迷わず手に取れる。"}
+];
+let selected=-1,children=[];
+function candidates(){return Array.from(cards.children).filter(el=>el.nodeType===1&&!el.classList.contains("sq-card-back"))}
+function decorate(){
+ children=candidates();
+ children.forEach((el,i)=>{
+  el.dataset.sqAdventure=String(i);
+  if(el.querySelector(":scope > .sq-card-back"))return;
+  const q=quests[i%quests.length];
+  const badge=document.createElement("div");badge.className="sq-card-back";
+  [q.type,q.time,q.place].forEach(label=>{const span=document.createElement("span");span.textContent=label;badge.appendChild(span)});
+  el.appendChild(badge);
+ });
+ if(selected>=children.length)selected=-1;
+}
+function write(id,value){const el=$(id);if(!el)return;if("value" in el)el.value=value;else el.textContent=value;el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}))}
+function apply(index){
+ const el=children[index];if(!el)return;selected=index;
+ children.forEach((node,i)=>node.classList.toggle("sq-card-selected",i===index));
+ const q=quests[index%quests.length];
+ write("sqMissionTitle",q.name);write("sqMissionText",q.text);write("sqProblem",q.problem);write("sqPlan",q.plan);
+ if($("sqBubble"))$("sqBubble").textContent="今日の冒険はこれ。まずは小さく試してみよう。";
+}
+let reroll=$("sqQuestReroll");
+if(!reroll){reroll=document.createElement("button");reroll.id="sqQuestReroll";reroll.type="button";reroll.textContent="別の冒険に引き直す";cards.insertAdjacentElement("afterend",reroll)}
+reroll.addEventListener("click",()=>{decorate();const next=selected<0?0:(selected+1)%children.length;apply(next)});
+cards.addEventListener("click",event=>{
+ const child=event.target.closest("[data-sq-adventure]");
+ if(!child||child.parentElement!==cards)return;
+ const index=children.indexOf(child);
+ if(index>=0)setTimeout(()=>apply(index),0);
+});
+const observer=new MutationObserver(()=>decorate());
+observer.observe(cards,{childList:true});
+decorate();
+})();
+</script>
+
 </section>
 </body></html>
