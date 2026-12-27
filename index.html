@@ -765,5 +765,36 @@ if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded"
 })();
 </script>
 
+
+<script>
+(()=>{
+const KEY="sqTomorrowStepV1";
+const $=id=>document.getElementById(id);
+function dateKey(offset=0){const d=new Date();d.setDate(d.getDate()+offset);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")}
+function read(){try{return JSON.parse(localStorage.getItem(KEY)||"null")}catch(_){return null}}
+function setup(){
+ const tomorrow=$("sqTomorrow");
+ if(!tomorrow||$("sqTomorrowStep"))return;
+ const panel=document.createElement("section");
+ panel.id="sqTomorrowStep";
+ panel.style.cssText="margin:14px 0;padding:15px;border:1px solid #a58b68;border-radius:15px";
+ panel.innerHTML='<p style="font-weight:bold;margin:0 0 8px">明日の小さな約束</p><p id="sqTomorrowStepPrompt" style="font-size:13px">今日の冒険を、明日の一歩につなげよう。</p><div id="sqTomorrowStepEditor"><input id="sqTomorrowStepInput" type="text" maxlength="100" placeholder="例：机の上の紙を1枚だけ分類する" style="box-sizing:border-box;width:100%;padding:12px;border-radius:10px;border:1px solid #999;background:transparent;color:inherit"><button type="button" id="sqTomorrowStepSave" style="width:100%;margin-top:10px;padding:12px;border:0;border-radius:24px;font-weight:bold">明日の一歩を予約する</button></div><p id="sqTomorrowStepMessage" aria-live="polite" style="font-size:13px;margin:10px 0 0"></p>';
+ tomorrow.insertAdjacentElement("afterend",panel);
+ const data=read();
+ if(data&&data.date===dateKey(0)&&data.text){
+  $("sqTomorrowStepPrompt").textContent="昨日の約束：「"+data.text+"」";
+  $("sqTomorrowStepMessage").textContent="小さくていい。続きがある。";
+ }
+ $("sqTomorrowStepSave").addEventListener("click",()=>{
+  const text=$("sqTomorrowStepInput").value.trim();
+  if(!text){$("sqTomorrowStepMessage").textContent="一歩を1つ書いてみよう。";return}
+  try{localStorage.setItem(KEY,JSON.stringify({date:dateKey(1),text:text}))}catch(_){}
+  $("sqTomorrowStepMessage").textContent="予約した。明日、最初にこれが現れる。";
+ });
+}
+if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",setup,{once:true})}else{setup()}
+})();
+</script>
+
 </section>
 </body></html>
