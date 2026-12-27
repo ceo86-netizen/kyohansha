@@ -521,5 +521,33 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
 })();
 </script>
 
+
+<script>
+(function(){
+function initAdventureStyle(){
+ const panel=document.getElementById('sqMissionPanel');
+ if(!panel||document.getElementById('sqAdventureStyle'))return;
+ const styles=[
+  {name:'小さく始める者',rule:'最初の30秒だけ取り組んでみよう。続けるかどうかは、その後に決めればいい。',noah:'最初から全部やろうとするから面倒になるのよ。まず手を動かしなさい。',image:'noah-11.webp'},
+  {name:'観察する者',rule:'始める前に、困っている原因を1つだけ見つけよう。',noah:'いきなり動くのもいいけど、敵の正体くらい確認したら？',image:'noah-10.webp'},
+  {name:'次につなぐ者',rule:'終わるときに、次回すぐ始められる状態を1つ残そう。',noah:'未来の自分に丸投げしないこと。入口くらい作っておきなさい。',image:'noah-11.webp'}
+ ];
+ const now=new Date();
+ const start=new Date(now.getFullYear(),0,0);
+ const day=Math.floor((now-start)/86400000);
+ const style=styles[day%styles.length];
+ const box=document.createElement('section');
+ box.id='sqAdventureStyle';
+ box.style.cssText='margin:14px 0;padding:16px;border:1px solid rgba(220,190,130,.45);border-radius:18px;background:linear-gradient(135deg,rgba(100,80,50,.28),rgba(150,120,75,.13));box-shadow:0 10px 28px rgba(0,0,0,.16)';
+ box.innerHTML='<div style="font-size:11px;letter-spacing:.16em;opacity:.72">TODAY\'S ADVENTURE STYLE</div><div style="font-size:20px;font-weight:bold;margin:6px 0">'+style.name+'</div><div style="font-size:13px;line-height:1.75"><strong>今日の攻略ルール</strong><br>'+style.rule+'</div><div style="margin-top:10px;font-size:13px;line-height:1.7;opacity:.9">ノア「'+style.noah+'」</div>';
+ const title=document.getElementById('sqMissionTitle');
+ if(title&&title.parentNode===panel){panel.insertBefore(box,title)}else{panel.prepend(box)}
+ const wrap=document.getElementById('sqNoahWrap');
+ if(wrap)wrap.querySelectorAll('img').forEach(img=>{img.classList.toggle('active',img.src.endsWith('/'+style.image))});
+}
+if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',initAdventureStyle,{once:true})}else{initAdventureStyle()}
+})();
+</script>
+
 </section>
 </body></html>
