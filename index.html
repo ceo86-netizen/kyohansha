@@ -454,5 +454,41 @@ button.addEventListener("click",()=>{panel.remove();$("sqCards")?.scrollIntoView
 })();
 </script>
 
+
+<script>
+(function(){
+const panel=document.getElementById('sqResultPanel');
+const before=document.getElementById('sqBefore');
+const after=document.getElementById('sqAfter');
+const note=document.getElementById('sqNote');
+if(!panel||!before||!after||!note)return;
+if(document.getElementById('sqImpactProof'))return;
+const proof=document.createElement('section');
+proof.id='sqImpactProof';
+proof.setAttribute('aria-live','polite');
+proof.style.cssText='margin:16px 0;padding:16px;border:1px solid rgba(220,190,130,.4);border-radius:16px;background:linear-gradient(135deg,rgba(80,65,45,.22),rgba(150,120,75,.12));color:inherit';
+proof.innerHTML='<div style="font-size:12px;letter-spacing:.15em;opacity:.75;margin-bottom:8px">TODAY\'S DISCOVERY</div><div id="sqImpactTitle" style="font-size:19px;font-weight:bold;margin-bottom:9px">今日の冒険で起きた変化</div><div id="sqImpactText" style="font-size:14px;line-height:1.8">結果を記録すると、今日の一歩が見えてくる。</div><div id="sqImpactNote" style="margin-top:10px;font-size:13px;line-height:1.7;opacity:.85"></div>';
+panel.appendChild(proof);
+const title=proof.querySelector('#sqImpactTitle');
+const message=proof.querySelector('#sqImpactText');
+const memo=proof.querySelector('#sqImpactNote');
+const read=el=>(el.value||'').trim();
+function update(){
+ const b=read(before),a=read(after),n=read(note);
+ const bn=Number(b),an=Number(a);
+ const numeric=b!==''&&a!==''&&Number.isFinite(bn)&&Number.isFinite(an);
+ title.textContent='今日の冒険で起きた変化';
+ if(!b||!a){message.textContent='冒険の前後を記録して、今日の一歩を確かめよう。'}
+ else if(numeric&&an<bn){title.textContent='暮らしが少し軽くなった。';message.textContent='困り度が '+bn+' から '+an+' へ。あなたの5分間が、現実を動かしました。'}
+ else if(numeric&&an===bn){title.textContent='変化を確かめた冒険。';message.textContent='今日は数値に変化がなかった。それも大切な発見。次の作戦を考える材料になる。'}
+ else if(numeric&&an>bn){title.textContent='新しい攻略ポイントを発見。';message.textContent='困り度が '+bn+' から '+an+' へ。原因が見えた。それが次の冒険の入口になる。'}
+ else{message.textContent='冒険の前後を記録した。今日の一歩が残った。'}
+ memo.textContent=n?'発見：'+n:'';
+}
+[before,after,note].forEach(el=>{el.addEventListener('input',update);el.addEventListener('change',update)});
+update();
+})();
+</script>
+
 </section>
 </body></html>
