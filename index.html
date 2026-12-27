@@ -605,5 +605,45 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
 })();
 </script>
 
+
+<script>
+(()=>{
+const KEY="sqRestartV1";
+const $=id=>document.getElementById(id);
+function today(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")}
+function read(){try{return JSON.parse(localStorage.getItem(KEY)||"null")}catch(_){return null}}
+function save(data){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(_){}}
+function setup(){
+ const result=$("sqResultPanel"),start=$("sqStart"),begin=$("sqBegin");
+ if(!result||!start||!begin)return;
+ if($("sqRestartAction"))return;
+ const action=document.createElement("div");
+ action.id="sqRestartAction";
+ action.style.cssText="margin:16px 0;padding:14px;border:1px solid #8c7898;border-radius:14px;text-align:center";
+ action.innerHTML='<p style="margin:0 0 10px;font-weight:bold">今日は思うように進めなかった？</p><button type="button" id="sqRestartSave" style="padding:11px 18px;border-radius:20px;border:1px solid currentColor;background:transparent">今日はここまでにする</button><p style="font-size:12px;margin:9px 0 0">休む日があっても、冒険は終わらない。</p>';
+ result.appendChild(action);
+ const panel=document.createElement("section");
+ panel.id="sqRestartPanel";panel.hidden=true;
+ panel.style.cssText="margin:14px 0;padding:16px;border-radius:16px;border:1px solid #a58b68;background:rgba(165,139,104,.12)";
+ panel.innerHTML='<p style="font-weight:bold;margin:0 0 8px">昨日の冒険は、ここで止まった。</p><p style="margin:0 0 12px">でも、今日の一歩は小さくていい。まずは30秒だけ進んでみよう。</p><button type="button" id="sqRestartGo" style="width:100%;padding:13px;border:0;border-radius:24px;font-weight:bold">今日は30秒だけ進む</button>';
+ start.insertAdjacentElement("afterend",panel);
+ $("sqRestartSave").addEventListener("click",()=>{
+  save({failedAt:today()});
+  action.querySelector("p").textContent="今日はここまで。次の冒険は、もっと小さく始めよう。";
+  $("sqRestartSave").textContent="記録しました";
+ });
+ const data=read();
+ if(data&&data.failedAt&&data.failedAt<today())panel.hidden=false;
+ $("sqRestartGo").addEventListener("click",()=>{
+  panel.hidden=true;
+  const cards=$("sqCards");
+  if(cards)cards.scrollIntoView({behavior:"smooth",block:"center"});
+ });
+ begin.addEventListener("click",()=>{save(null);panel.hidden=true});
+}
+if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",setup,{once:true})}else{setup()}
+})();
+</script>
+
 </section>
 </body></html>
