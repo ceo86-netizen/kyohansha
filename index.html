@@ -577,5 +577,33 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
 })();
 </script>
 
+
+<script>
+(function(){
+const hiddenIds=['sqStart','sqCards','sqHistory','sqTomorrow','sqFollowup','sqGrowthBoard','sqReturnPanel','sqDailyRhythm','sqAdventureStyle'];
+let active=false;
+const previous=new Map();
+function setFocus(on){
+ if(active===on)return;active=on;
+ if(on){
+  hiddenIds.forEach(id=>{const el=document.getElementById(id);if(!el)return;previous.set(id,{visibility:el.style.visibility,pointerEvents:el.style.pointerEvents});el.style.visibility='hidden';el.style.pointerEvents='none'});
+  document.body.classList.add('sq-focus-active');
+ }else{
+  hiddenIds.forEach(id=>{const el=document.getElementById(id);const old=previous.get(id);if(!el||!old)return;el.style.visibility=old.visibility;el.style.pointerEvents=old.pointerEvents});
+  previous.clear();document.body.classList.remove('sq-focus-active');
+ }
+}
+function init(){
+ const begin=document.getElementById('sqBegin');
+ const finish=document.getElementById('sqFinish');
+ if(!begin||begin.dataset.sqFocusReady)return;
+ begin.dataset.sqFocusReady='1';
+ begin.addEventListener('click',function(){setTimeout(()=>setFocus(true),100)});
+ if(finish)finish.addEventListener('click',()=>setFocus(false));
+}
+if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',init,{once:true})}else{init()}
+})();
+</script>
+
 </section>
 </body></html>
