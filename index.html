@@ -295,5 +295,66 @@ $("sqFinish")?.addEventListener("click",()=>{stopClock();phase="idle";run.hidden
 })();
 </script>
 
+
+<style>
+#sqFollowup{margin:14px 0;padding:16px;border-radius:16px;background:linear-gradient(145deg,#29383b,#41483d);color:#fff;border:1px solid #b99b68;line-height:1.7}
+#sqFollowup h3{margin:0 0 8px;font-size:16px;color:#f0d7a5}
+#sqFollowup p{font-size:14px;margin:7px 0}
+#sqFollowup button{margin:5px 4px 0 0;padding:9px 12px;border:1px solid #cbb58a;border-radius:20px;background:#55594d;color:#fff}
+#sqFollowup small{color:#e3d5b9}
+</style>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const KEY="sqFollowupV1";
+const finish=$("sqFinish"),tomorrow=$("sqTomorrow");
+if(!finish||!tomorrow)return;
+const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")};
+const read=id=>{const el=$(id);return el?("value" in el?el.value:el.textContent).trim():""};
+const load=()=>{try{return JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){return{}}};
+const save=data=>localStorage.setItem(KEY,JSON.stringify(data));
+const panel=document.createElement("section");
+panel.id="sqFollowup";panel.hidden=true;
+tomorrow.insertAdjacentElement("beforebegin",panel);
+function noa(file,line){
+ if($("sqBubble"))$("sqBubble").textContent=line;
+ const wrap=$("sqNoahWrap");if(!wrap)return;
+ wrap.querySelectorAll("img").forEach(img=>{img.classList.toggle("active",img.src.endsWith("/"+file))});
+}
+function render(){
+ const data=load(),p=data.pending;
+ if(!p||p.checked||today()<=p.date)return;
+ panel.hidden=false;panel.innerHTML="";
+ const heading=document.createElement("h3");heading.textContent="昨日の冒険、その後は？";
+ const detail=document.createElement("p");detail.textContent=p.title+"： "+p.plan;
+ const question=document.createElement("p");question.textContent="実際の生活で、変化はあった？";
+ panel.append(heading,detail,question);
+ [["効果があった","improved"],["まだ変わらない","same"],["続けられなかった","missed"]].forEach(([label,value])=>{
+  const b=document.createElement("button");b.type="button";b.textContent=label;
+  b.addEventListener("click",()=>{
+   const latest=load();if(!latest.pending||latest.pending.checked)return;
+   latest.pending.checked=true;latest.pending.followupDate=today();latest.pending.outcome=value;
+   latest.history=Array.isArray(latest.history)?latest.history:[];
+   latest.history.push({title:latest.pending.title,date:latest.pending.date,followupDate:today(),outcome:value});
+   save(latest);panel.hidden=true;
+   const lines={improved:"いいね。昨日の冒険が今日につながったね。",same:"まだ変化がなくても大丈夫。もう少し観察しよう。",missed:"できなかった日も記録だよ。次の一歩を考えよう。"};
+   noa("noah-15.webp",lines[value]);
+  });
+  panel.appendChild(b);
+ });
+ const note=document.createElement("small");note.textContent="回答はこの端末のブラウザ内に保存されます。";panel.appendChild(note);
+ noa("noah-10.webp","昨日の冒険、今日はどうなった？");
+}
+finish.addEventListener("click",()=>{
+ setTimeout(()=>{
+  const title=read("sqMissionTitle"),plan=read("sqPlan");
+  if(!title||!plan)return;
+  const data=load();data.pending={title,plan,date:today(),checked:false};save(data);
+ },100);
+});
+render();
+})();
+</script>
+
 </section>
 </body></html>
