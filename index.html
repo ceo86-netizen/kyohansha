@@ -60,8 +60,8 @@ textarea{width:100%;min-height:120px;padding:16px;margin-top:12px;border:1px sol
 <button id="bgmButton" class="bgm-button" type="button" aria-label="BGMを再生" aria-pressed="false">♪</button>
 <audio id="bgm" src="moonlight-violin.mp3" loop preload="none"></audio>
 <div class="tag">共犯者</div>
-<h1>読んだ本と見た動画が、毎日の冒険になる。</h1>
-<button class="primary" onclick="laOpen()">人生の冒険ログを始める</button>
+<h1>今日の生活を、数%だけ良くする実験をしよう。</h1>
+<button class="primary" onclick="labOpen()">生活改善の実験室を始める</button>
 <button onclick="openAmbush()">襲撃を受ける</button>
 <button onclick="start('pair')">共犯者を作る</button>
 <button onclick="openSeal()">封をする</button>
@@ -249,6 +249,45 @@ textarea{width:100%;min-height:120px;padding:16px;margin-top:12px;border:1px sol
 
 
 
+<section id="lifeLab" class="screen">
+<style>
+#lifeLab{background:#171923;color:#f5f2ed;padding:18px;border-radius:18px}
+#lifeLab *{box-sizing:border-box}
+#lifeLab .sub{color:#aaa;font-size:13px}
+#lifeLab .top{display:flex;gap:12px;align-items:flex-end;margin:16px 0}
+#lifeLab .bubble{flex:1;background:#fff;color:#222;border-radius:16px;padding:13px;line-height:1.6;position:relative}
+#lifeLab .noah{width:82px;animation:labFloat 2.4s ease-in-out infinite}
+@keyframes labFloat{50%{transform:translateY(-5px)}}
+#lifeLab label{display:block;margin:12px 0 5px;font-size:14px}
+#lifeLab input,#lifeLab textarea,#lifeLab select{width:100%;padding:12px;border:1px solid #555;border-radius:10px;background:#101118;color:#fff}
+#lifeLab button{width:100%;padding:13px;margin-top:10px;border:0;border-radius:10px;background:#f0d48a;color:#171923;font-weight:bold}
+#lifeLab .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0}
+#lifeLab .stats div{border:1px solid #444;border-radius:12px;padding:10px;text-align:center}
+#lifeLab .stats b{display:block;font-size:22px}
+#lifeLab .card{border:1px solid #555;border-radius:14px;padding:14px;margin:14px 0;animation:labIn .45s ease}
+@keyframes labIn{from{opacity:0;transform:translateY(10px) scale(.98)}}
+#lifeLab .log{border-left:3px solid #888;padding:8px 12px;margin:10px 0;line-height:1.7}
+#lifeLab .muted{color:#aaa;font-size:13px}
+</style>
+<h2>生活改善の実験室</h2>
+<p class="sub">今日の生活を、数%だけ良くする実験をしよう。</p>
+<div class="top">
+  <div id="labBubble" class="bubble"></div>
+  <svg class="noah" viewBox="0 0 100 120" aria-label="ノア"><ellipse cx="50" cy="62" rx="34" ry="48" fill="#111"/><circle cx="50" cy="42" r="27" fill="#f3d8c8"/><ellipse cx="50" cy="25" rx="29" ry="18" fill="#111"/><circle cx="41" cy="43" r="4" fill="#c00"/><circle cx="59" cy="43" r="4" fill="#c00"/><ellipse cx="50" cy="55" rx="5" ry="2" fill="#833"/><circle cx="72" cy="20" r="8" fill="#eee"/><circle cx="69" cy="19" r="2" fill="#111"/><circle cx="75" cy="19" r="2" fill="#111"/><rect x="69" y="26" width="6" height="4" fill="#eee"/><ellipse cx="50" cy="94" rx="25" ry="22" fill="#181818"/></svg>
+</div>
+<div class="stats"><div><b id="labCount">0</b>実験回数</div><div><b id="labImproved">0</b>改善した回数</div><div><b id="labRate">0%</b>成功率</div></div>
+<label>今、生活で面倒・不安・無駄に感じることは？</label>
+<input id="labProblem" placeholder="例：探し物に時間がかかる">
+<label>5分以内で試す作戦</label>
+<input id="labPlan" placeholder="例：置き場所を1か所に決める">
+<label>今の困り度</label>
+<select id="labBefore"><option value="1">1：少し気になる</option><option value="2">2：たまに困る</option><option value="3" selected>3：普通に困る</option><option value="4">4：かなり困る</option><option value="5">5：毎回つらい</option></select>
+<button onclick="labStart()">実験を始める</button>
+<div id="labCurrent"></div>
+<h3>冒険の足跡</h3>
+<div id="labLogs"></div>
+<button onclick="goHome()">入口へ戻る</button>
+</section>
 </main>
 <script src="missions.js"></script>
 <script>
@@ -573,6 +612,55 @@ window.start=function(mode){
   if(oldStart)oldStart(mode);
 };
 
+
+const labKey='lifeLabExperiments';
+const labLines={start:'今日はどの不便を倒すの？大げさな目標はいらない。小さく試して、変化を確かめなさい。',started:'実験開始。言い訳は後で聞く。まず現実で一度試してきなさい。',improved:'へえ、本当に少し良くなったみたいね。その工夫、記録しておく価値はある。',same:'変わらなかった？なら作戦が悪かっただけ。あなたがダメなわけじゃない。',worse:'悪化したならすぐ戻しなさい。実験は失敗も情報よ。',empty:'まだ足跡はない。最初の実験を始めなさい。'};
+function labRead(){try{return JSON.parse(localStorage.getItem(labKey))||[]}catch(e){return[]}}
+function labWrite(a){localStorage.setItem(labKey,JSON.stringify(a))}
+function labSay(k){document.getElementById('labBubble').textContent=labLines[k]||k}
+function labEsc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function labOpen(){show('lifeLab');labRender();}
+function labStart(){
+  const problem=document.getElementById('labProblem').value.trim();
+  const plan=document.getElementById('labPlan').value.trim();
+  const before=Number(document.getElementById('labBefore').value);
+  if(!problem||!plan){labSay('問題と作戦を入力して。曖昧な冒険は、たいてい迷子になる。');return}
+  const a=labRead();
+  a.unshift({id:Date.now(),date:new Date().toISOString().slice(0,10),problem,plan,before,after:null,note:'',status:'実験中'});
+  labWrite(a);labSay('started');labRender();
+}
+function labFinish(id){
+  const a=labRead(),x=a.find(v=>v.id===id);if(!x)return;
+  x.after=Number(document.getElementById('labAfter').value);
+  x.note=document.getElementById('labNote').value.trim();
+  x.status=x.after<x.before?'改善':x.after===x.before?'変化なし':'悪化';
+  labWrite(a);labSay(x.status==='改善'?'improved':x.status==='悪化'?'worse':'same');labRender();
+}
+function labRender(){
+  const a=labRead(),cur=a.find(x=>x.status==='実験中');
+  const done=a.filter(x=>x.after!==null);
+  const improved=done.filter(x=>x.status==='改善').length;
+  document.getElementById('labCount').textContent=done.length;
+  document.getElementById('labImproved').textContent=improved;
+  document.getElementById('labRate').textContent=(done.length?Math.round(improved/done.length*100):0)+'%';
+  const area=document.getElementById('labCurrent');
+  if(cur){
+    area.innerHTML='';
+    const card=document.createElement('div');card.className='card';
+    const h=document.createElement('h3');h.textContent='実験中：'+cur.problem;
+    const p=document.createElement('p');p.textContent='作戦：'+cur.plan+'（困り度 '+cur.before+' → ?）';
+    const label=document.createElement('label');label.textContent='実験後の困り度';
+    const sel=document.createElement('select');sel.id='labAfter';
+    [1,2,3,4,5].forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent=n;if(n===cur.before)o.selected=true;sel.append(o)});
+    const note=document.createElement('textarea');note.id='labNote';note.placeholder='何が変わった？発見を記録';
+    const btn=document.createElement('button');btn.textContent='結果を記録する';
+    btn.onclick=()=>labFinish(cur.id);
+    card.append(h,p,label,sel,note,btn);area.append(card);
+  }else area.innerHTML='';
+  const logs=document.getElementById('labLogs');
+  logs.innerHTML=done.length?done.map(x=>'<div class="log"><b>'+x.date+'</b>｜'+labEsc(x.problem)+'<br>作戦：'+labEsc(x.plan)+'<br>困り度 '+x.before+' → '+x.after+'（'+x.status+'）<br>'+labEsc(x.note||'発見は未記録')+'</div>').join(''):'<p class="muted">まだ足跡はない。</p>';
+  if(!cur)labSay(done.length?'start':'empty');
+}
 </script>
 </body>
 </html>
