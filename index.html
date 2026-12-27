@@ -645,5 +645,39 @@ if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded"
 })();
 </script>
 
+
+<script>
+(()=>{
+const KEY="sqStarFragmentsV1";
+const $=id=>document.getElementById(id);
+function today(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")}
+function read(){try{const data=JSON.parse(localStorage.getItem(KEY)||"{}");return{total:Math.max(0,Number(data.total)||0),lastDate:typeof data.lastDate==="string"?data.lastDate:""}}catch(_){return{total:0,lastDate:""}}}
+function setup(){
+ const finish=$("sqFinish"),result=$("sqResultPanel");
+ if(!finish||!result||$("sqStarReward"))return;
+ const reward=document.createElement("section");
+ reward.id="sqStarReward";reward.hidden=true;
+ reward.style.cssText="margin:18px 0;padding:20px 14px;border:1px solid #b99b60;border-radius:18px;text-align:center;background:linear-gradient(145deg,rgba(180,145,75,.18),rgba(90,75,120,.12));overflow:hidden";
+ reward.innerHTML='<div id="sqStarIcon" style="font-size:42px;line-height:1.5">✦</div><p style="font-weight:bold;margin:4px 0 8px">星のかけらを獲得！</p><p id="sqStarTotal" style="margin:0;font-size:14px">これまでの獲得数：0個</p><p style="font-size:12px;margin:10px 0 0">今日、あなたが動いた証。</p>';
+ result.insertAdjacentElement("afterend",reward);
+ const style=document.createElement("style");
+ style.textContent="@keyframes sqStarAppear{0%{opacity:0;transform:scale(.25) rotate(-35deg)}65%{opacity:1;transform:scale(1.25) rotate(12deg)}100%{opacity:1;transform:scale(1) rotate(0)}}#sqStarReward.sq-star-show #sqStarIcon{animation:sqStarAppear .75s ease-out both;text-shadow:0 0 18px rgba(255,210,100,.9)}";
+ document.head.appendChild(style);
+ finish.addEventListener("click",()=>{
+  setTimeout(()=>{
+   const data=read(),date=today();
+   if(data.lastDate!==date){data.total+=1;data.lastDate=date;try{localStorage.setItem(KEY,JSON.stringify(data))}catch(_){}}
+   $("sqStarTotal").textContent="これまでの獲得数："+data.total+"個";
+   reward.hidden=false;
+   reward.classList.remove("sq-star-show");
+   void reward.offsetWidth;
+   reward.classList.add("sq-star-show");
+  },100);
+ });
+}
+if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",setup,{once:true})}else{setup()}
+})();
+</script>
+
 </section>
 </body></html>
