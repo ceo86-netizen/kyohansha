@@ -253,5 +253,47 @@ decorate();
 })();
 </script>
 
+
+<style>
+#sqAdventureRun{margin:14px 0;padding:16px;border-radius:16px;background:linear-gradient(145deg,#202f36,#39443e);border:1px solid #b99b68;color:#fff;text-align:center}
+#sqAdventureRun .sq-run-label{font-size:12px;letter-spacing:2px;color:#e8d3a8}
+#sqRunClock{font-size:42px;font-weight:800;letter-spacing:2px;font-variant-numeric:tabular-nums;margin:8px 0}
+#sqRunMessage{font-size:14px;line-height:1.7}
+#sqRunPause{margin-top:12px;padding:9px 20px;border-radius:22px;border:1px solid #d9c18f;background:#55594d;color:white}
+#sqAdventureRun.sq-run-done{border-color:#e8d3a8}
+</style>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const begin=$("sqBegin"),mission=$("sqMissionPanel");
+if(!begin||!mission)return;
+const run=document.createElement("div");
+run.id="sqAdventureRun";run.hidden=true;
+run.innerHTML='<div class="sq-run-label">ADVENTURE IN PROGRESS</div><div id="sqRunClock">05:00</div><div id="sqRunMessage">目の前の小さな課題に集中しよう。</div><button type="button" id="sqRunPause">一時停止</button>';
+mission.insertAdjacentElement("afterend",run);
+let remaining=300,deadline=0,interval=null,phase="idle";
+const clock=$("sqRunClock"),message=$("sqRunMessage"),pause=$("sqRunPause");
+function showTime(seconds){const m=Math.floor(seconds/60),s=seconds%60;clock.textContent=String(m).padStart(2,"0")+":"+String(s).padStart(2,"0")}
+function noa(image,line){const bubble=$("sqBubble");if(bubble)bubble.textContent=line;const wrap=$("sqNoahWrap");if(!wrap)return;const imgs=wrap.querySelectorAll("img");imgs.forEach((img,i)=>{img.classList.toggle("active",img.src.endsWith("/"+image))})}
+function stopClock(){if(interval)clearInterval(interval);interval=null}
+function tick(){remaining=Math.max(0,Math.ceil((deadline-Date.now())/1000));showTime(remaining);if(remaining<=0)complete()}
+function complete(){stopClock();phase="completed";run.classList.add("sq-run-done");message.textContent="5分経過。冒険の時間は終了。実際にできたことを記録しよう。";pause.hidden=true;noa("noah-11.webp","5分経ったね。成功したかどうかは、あなた自身が決めて。")}
+function start(){
+ if(phase==="running"||phase==="paused")return;
+ remaining=300;phase="running";run.hidden=false;run.classList.remove("sq-run-done");
+ pause.hidden=false;pause.textContent="一時停止";
+ message.textContent="まずは一つ。目の前の行動を始めよう。";
+ deadline=Date.now()+remaining*1000;showTime(remaining);stopClock();interval=setInterval(tick,250);
+ noa("noah-08.webp","私はここで見てる。まず5分だけ、やってみよう。");
+}
+pause.addEventListener("click",()=>{
+ if(phase==="running"){tick();if(phase!=="running")return;stopClock();phase="paused";message.textContent="一時停止中。準備ができたら再開しよう。";pause.textContent="再開する"}
+ else if(phase==="paused"){phase="running";deadline=Date.now()+remaining*1000;message.textContent="冒険再開。あと少し続けよう。";pause.textContent="一時停止";interval=setInterval(tick,250)}
+});
+begin.addEventListener("click",()=>{setTimeout(start,0)});
+$("sqFinish")?.addEventListener("click",()=>{stopClock();phase="idle";run.hidden=true});
+})();
+</script>
+
 </section>
 </body></html>
