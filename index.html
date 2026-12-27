@@ -884,5 +884,26 @@ if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded"
 })();
 </script>
 
+
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+function setup(){
+ const start=$("sqStart");
+ if(!start||$("sqNextStep"))return;
+ const panel=document.createElement("section");
+ panel.id="sqNextStep";
+ panel.style.cssText="margin:14px 0;padding:15px;border:1px solid #a58b68;border-radius:15px;text-align:center";
+ panel.innerHTML='<p style="font-weight:bold;margin:0 0 8px">次はこれだけ</p><p style="font-size:13px;margin:0 0 10px">ノア「迷う時間があるなら、今日の冒険を引く。」</p><button type="button" id="sqNextStepGo" style="width:100%;padding:13px;border:0;border-radius:24px;font-weight:bold">今日の冒険を引く</button>';
+ start.insertAdjacentElement("afterend",panel);
+ $("sqNextStepGo").addEventListener("click",()=>{
+  const cards=$("sqCards");
+  if(cards)cards.scrollIntoView({behavior:"smooth",block:"center"});
+ });
+}
+if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",setup,{once:true})}else{setup()}
+})();
+</script>
+
 </section>
 </body></html>
