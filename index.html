@@ -679,5 +679,42 @@ if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded"
 })();
 </script>
 
+
+<script>
+(()=>{
+const KEY="sqNoahReactionV1";
+const $=id=>document.getElementById(id);
+function today(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")}
+function read(){try{return JSON.parse(localStorage.getItem(KEY)||"{}")}catch(_){return{}}}
+function setup(){
+ const noah=$("sqNoahWrap"),begin=$("sqBegin"),finish=$("sqFinish");
+ if(!noah||!begin||!finish)return;
+ if($("sqNoahReaction"))return;
+ const reaction=document.createElement("div");
+ reaction.id="sqNoahReaction";
+ reaction.setAttribute("aria-live","polite");
+ reaction.style.cssText="display:none;width:100%;box-sizing:border-box;margin:10px 0;padding:12px 15px;border-radius:14px;border:1px solid rgba(180,150,190,.65);background:rgba(100,75,120,.12);line-height:1.7;font-size:14px";
+ noah.appendChild(reaction);
+ const lines={
+  start:["……やっと始める気になったの？ 5分だけ付き合ってあげる。","大きなことをする必要はないわ。まず一歩。ほら、行きなさい。","今日は何を変えるつもり？ 口だけじゃないことを期待してるわ。"],
+  finish:["へえ。ちゃんとやったじゃない。少し見直したわ。","完璧じゃなくても、動いた。それはちゃんと残しておきなさい。","今日の冒険は終了。……悪くない一歩だったわね。"]
+ };
+ function show(type){
+  const data=read(),date=today(),field=type+"Date";
+  if(data[field]===date)return;
+  const choices=lines[type];
+  const index=Math.floor(Math.random()*choices.length);
+  reaction.textContent="ノア「"+choices[index]+"」";
+  reaction.style.display="block";
+  data[field]=date;
+  try{localStorage.setItem(KEY,JSON.stringify(data))}catch(_){}
+ }
+ begin.addEventListener("click",()=>show("start"));
+ finish.addEventListener("click",()=>show("finish"));
+}
+if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",setup,{once:true})}else{setup()}
+})();
+</script>
+
 </section>
 </body></html>
