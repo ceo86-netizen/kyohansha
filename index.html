@@ -826,5 +826,33 @@ if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded"
 })();
 </script>
 
+
+<script>
+(()=>{
+const KEY="sqPurposeBridgeV1";
+const $=id=>document.getElementById(id);
+function read(){try{return JSON.parse(localStorage.getItem(KEY)||"{}")}catch(_){return{}}}
+function setup(){
+ const panel=$("sqMissionPanel");
+ if(!panel||$("sqPurposeBridge"))return;
+ const box=document.createElement("section");
+ box.id="sqPurposeBridge";
+ box.style.cssText="margin:14px 0;padding:15px;border:1px solid #a58b68;border-radius:15px";
+ box.innerHTML='<p style="font-weight:bold;margin:0 0 8px">この冒険は、目的のどこにつながる？</p><div style="display:grid;gap:8px"><button type="button" data-link="暮らしの土台を整える">暮らしの土台を整える</button><button type="button" data-link="続ける力を育てる">続ける力を育てる</button><button type="button" data-link="気持ちの余白をつくる">気持ちの余白をつくる</button><button type="button" data-link="未来の自分を助ける">未来の自分を助ける</button><button type="button" data-link="まだ分からない">まだ分からない</button></div><p id="sqPurposeBridgeMessage" aria-live="polite" style="font-size:13px;margin:10px 0 0"></p>';
+ panel.appendChild(box);
+ box.querySelectorAll("button[data-link]").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+   const data=read();
+   data.link=btn.dataset.link;
+   data.date=new Date().toLocaleDateString("sv-SE");
+   try{localStorage.setItem(KEY,JSON.stringify(data))}catch(_){}
+   $("sqPurposeBridgeMessage").textContent="つないだ。"+btn.dataset.link+"。";
+  });
+ });
+}
+if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",setup,{once:true})}else{setup()}
+})();
+</script>
+
 </section>
 </body></html>
