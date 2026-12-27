@@ -796,5 +796,35 @@ if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded"
 })();
 </script>
 
+
+<script>
+(()=>{
+const KEY="sqJourneyGoalV1";
+const $=id=>document.getElementById(id);
+function read(){try{return JSON.parse(localStorage.getItem(KEY)||"null")}catch(_){return null}}
+function setup(){
+ const start=$("sqStart");
+ if(!start||$("sqJourneyGoal"))return;
+ const panel=document.createElement("section");
+ panel.id="sqJourneyGoal";
+ panel.style.cssText="margin:14px 0;padding:15px;border:1px solid #a58b68;border-radius:15px";
+ panel.innerHTML='<p style="font-weight:bold;margin:0 0 8px">今月の旅の目的</p><p id="sqJourneyGoalText" style="font-size:13px;margin:0 0 10px">30日後、どこへ向かっている？</p><input id="sqJourneyGoalInput" type="text" maxlength="100" placeholder="例：勉強を毎日少しずつ続けられる自分になる" style="box-sizing:border-box;width:100%;padding:12px;border-radius:10px;border:1px solid #999;background:transparent;color:inherit"><button type="button" id="sqJourneyGoalSave" style="width:100%;margin-top:10px;padding:12px;border:0;border-radius:24px;font-weight:bold">旅の目的を決める</button>';
+ start.insertAdjacentElement("afterend",panel);
+ const data=read();
+ if(data&&data.text){
+  $("sqJourneyGoalText").textContent="旅の目的：「"+data.text+"」";
+  $("sqJourneyGoalInput").value=data.text;
+ }
+ $("sqJourneyGoalSave").addEventListener("click",()=>{
+  const text=$("sqJourneyGoalInput").value.trim();
+  if(!text)return;
+  try{localStorage.setItem(KEY,JSON.stringify({text:text}))}catch(_){}
+  $("sqJourneyGoalText").textContent="旅の目的：「"+text+"」";
+ });
+}
+if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",setup,{once:true})}else{setup()}
+})();
+</script>
+
 </section>
 </body></html>
