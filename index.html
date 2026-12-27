@@ -1180,5 +1180,228 @@ if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded"
 })();
 </script>
 
+<style>
+#noahStory{position:fixed;inset:0;z-index:100001;background:#111827;color:#f4eee9;
+font-family:system-ui,sans-serif;overflow-y:auto;padding:20px 20px 35px;
+display:flex;flex-direction:column;align-items:center}
+#noahGame{display:none!important}
+#noahStory *{box-sizing:border-box}
+.ns-screen{width:100%;max-width:440px;text-align:center}
+.ns-hide{display:none!important}
+#nsImage{width:210px;height:230px;object-fit:contain;display:block;margin:8px auto}
+#nsChapter{font-size:12px;letter-spacing:3px;color:#c4a5a0;margin-top:12px}
+#nsTitle{font-size:23px;font-weight:800;margin:8px}
+#nsDialogue{background:#ffffff10;border:1px solid #ffffff25;border-radius:16px;
+padding:18px;text-align:left;line-height:1.9;min-height:90px;margin:15px 0}
+#noahStory button{width:100%;border:1px solid #bda18b;background:#59443f;
+color:white;padding:15px;border-radius:13px;margin:6px 0;font-size:15px}
+#noahStory button:active{background:#86685b}
+#nsChoices button{text-align:left;background:#ffffff10}
+#nsTimer{font-size:55px;font-weight:800;font-variant-numeric:tabular-nums;margin:25px}
+#nsTask{font-size:17px;line-height:1.8;margin:20px 0}
+.nsNext{color:#d6bd9b;font-size:14px;line-height:1.9;margin:20px 0}
+#nsFoot{font-size:11px;opacity:.5;margin-top:20px}
+</style>
+
+<div id="noahStory">
+ <div class="ns-screen">
+  <div id="nsChapter">NOAH'S DIARY</div>
+  <div id="nsTitle">ノアと、明日をなくした部屋</div>
+  <img id="nsImage" src="noah-01.webp">
+  <div id="nsDialogue">……また来たんですか。暇なんですね。</div>
+
+  <section id="nsIntro">
+   <p class="nsNext">この部屋には、まだ誰も知らない秘密がある。</p>
+   <button id="nsEnter">物語を読む</button>
+  </section>
+
+  <section id="nsChoices" class="ns-hide">
+   <p>ノアに、どう答えますか？</p>
+   <div id="nsChoiceList"></div>
+  </section>
+
+  <section id="nsPrepare" class="ns-hide">
+   <div id="nsTask"></div>
+   <p class="nsNext">現実の5分が、失われた記憶を取り戻す鍵になる。</p>
+   <button id="nsStart">5分を始める</button>
+  </section>
+
+  <section id="nsRunning" class="ns-hide">
+   <div id="nsTimer">05:00</div>
+   <p>この5分が、物語を先へ進める。</p>
+   <img src="noah-02.webp" style="width:145px;height:160px;object-fit:contain" id="nsRunImage">
+   <div id="nsRunLine">……ちゃんとやってくださいね。</div>
+  </section>
+
+  <section id="nsEnding" class="ns-hide">
+   <div id="nsEndingLine"></div>
+   <div id="nsNext" class="nsNext"></div>
+   <button id="nsClose">今日はここまで</button>
+  </section>
+
+  <div id="nsFoot">物語の記録は、この端末の中だけに保存されます。</div>
+ </div>
+</div>
+
+<script>
+(()=>{
+ const $=id=>document.getElementById(id);
+ const key='noahStoryV1';
+ const today=()=>new Date().toLocaleDateString('sv-SE');
+ const dateMs=s=>new Date(s+'T00:00:00').getTime();
+ const days=[
+ {title:'知らない同居人',intro:'……誰ですか。ここは私の部屋ですけど。',
+  choices:[
+   ['迷い込んだだけだよ','そうですか。では、出口を探してください。'],
+   ['君こそ、ここで何をしているの？','質問に質問で返すんですね。面倒な人。'],
+   ['部屋が散らかっているね','……初対面でそれを言いますか？']],
+  task:'身の回りの一か所を5分だけ整える。',
+  end:'机の上に、見覚えのない日記の切れ端が現れた。',
+  hook:'……その字、私のものじゃない。',pic:1},
+ {title:'昨日の文字',intro:'昨日の紙、まだ持っていたんですか。',
+  choices:[
+   ['一緒に読もう','……勝手に先を読まないでくださいね。'],
+   ['君の記憶なのか？','私の記憶なら、私が覚えているはずでしょう。'],
+   ['無理に思い出さなくていい','気遣いですか。慣れていないので困ります。']],
+  task:'本を読むか、勉強を5分だけ進める。',
+  end:'紙には「明日を残すには、誰かが今日を生きなければならない」とある。',
+  hook:'あなたは、今日をちゃんと生きていますか？',pic:4},
+ {title:'窓の向こう',intro:'窓の外、見ないんですか。景色くらいありますよ。',
+  choices:[
+   ['一緒に見よう','……少しだけなら。'],
+   ['外が怖いの？','怖い？ まさか。あなたのほうが心配です。'],
+   ['いつか外に出よう','約束は嫌いです。守れなかったとき、面倒なので。']],
+  task:'5分だけ外を歩くか、窓から外の空気を感じる。',
+  end:'窓の外に、存在しないはずの街灯が一つ灯った。',
+  hook:'あの灯り……七年前にも見た気がする。',pic:7},
+ {title:'空白の名前',intro:'このページだけ、名前が消えています。',
+  choices:[
+   ['一緒に探そう','……あなたは本当に、変な人ですね。'],
+   ['忘れたままでいい','それでいいと思いますか？ 私は分かりません。'],
+   ['君が消したんじゃない？','……鋭いですね。嫌になるくらい。']],
+  task:'気になっていた小さな作業を5分だけ進める。',
+  end:'消された名前の下から「N」の文字が浮かび上がった。',
+  hook:'ノア。それが私の名前だと、誰が決めたのでしょう。',pic:10},
+ {title:'二人分の食卓',intro:'……カップが二つありますね。',
+  choices:[
+   ['二人で使うためだよ','……そういうところ、ずるいですね。'],
+   ['君は一人が好きだと思っていた','好きというより、慣れているだけです。'],
+   ['使わないなら片付けようか','待って。……置いておいてください。']],
+  task:'食事の準備や片付けなどを5分だけする。',
+  end:'古い写真が見つかった。ノアと、もう一人が写っている。',
+  hook:'この隣にいる人……あなたに似ていませんか？',pic:13},
+ {title:'扉の鍵',intro:'この鍵、ずっと持っていたんです。',
+  choices:[
+   ['開けてみよう','……後悔しても知りませんから。'],
+   ['まだ開けないほうがいい','慎重なんですね。嫌いじゃありません。'],
+   ['君が決めて','私に選ばせるんですか。……分かりました。']],
+  task:'ずっと後回しにしていたことを5分だけ始める。',
+  end:'鍵が回った。扉の向こうから聞こえたのはノア自身の声。',
+  hook:'「明日になったら、あの人を忘れて」……今の、私の声です。',pic:16},
+ {title:'ノアが隠した明日',intro:'……思い出しました。私がこの部屋を閉じた理由。',
+  choices:[
+   ['最後まで一緒に聞く','……分かりました。あなたには、聞いてほしい。'],
+   ['無理に思い出さなくていい','またそうやって、私の逃げ道を作るんですね。'],
+   ['君自身の言葉で話して','ふふ。最後まで面倒な人ですね。']],
+  task:'今の生活を少しだけ良くする行動を5分する。',
+  end:'ノアは、かつて誰かと明日を約束した。しかし、その人を守るために自分の記憶を閉じた。',
+  hook:'……ねえ。あなたは、明日もここに来ますか？',pic:19}
+ ];
+ let data;
+ try{data=JSON.parse(localStorage.getItem(key)||'null')}catch(e){}
+ if(!data||!data.startDate)data={startDate:today(),choices:{},done:{},run:null};
+ const day=Math.min(7,Math.max(1,Math.floor((dateMs(today())-dateMs(data.startDate))/86400000)+1));
+ let chosen=-1,interval=null;
+ const story=days[day-1];
+ function save(){localStorage.setItem(key,JSON.stringify(data))}
+ function image(n){$('nsImage').src=`noah-${String(n).padStart(2,'0')}.webp`}
+ function screen(id){
+  ['nsIntro','nsChoices','nsPrepare','nsRunning','nsEnding']
+   .forEach(x=>$(x).classList.toggle('ns-hide',x!==id));
+ }
+ function line(text){$('nsDialogue').textContent=text}
+ function previousLine(){
+  if(day===1)return story.intro;
+  const previous=data.choices[day-1];
+  if(previous===0)return '……昨日のこと、覚えていますよ。'+story.intro;
+  if(previous===1)return 'あなたは相変わらずですね。'+story.intro;
+  if(previous===2)return '……あなたといると、調子が狂います。'+story.intro;
+  return story.intro;
+ }
+ function ending(){
+  clearInterval(interval);interval=null;
+  data.run=null;data.done[today()]=true;save();
+  screen('nsEnding');
+  $('nsEndingLine').textContent=story.end;
+  $('nsNext').textContent='ノア「'+story.hook+'」';
+  line(day===7?'……これで、第一章は終わりです。':'……今日は、ここまでですね。');
+  image(story.pic+1);
+ }
+ function tick(){
+  if(!data.run)return;
+  const left=Math.max(0,300000-(Date.now()-data.run));
+  const seconds=Math.ceil(left/1000);
+  $('nsTimer').textContent=
+   String(Math.floor(seconds/60)).padStart(2,'0')+':'+
+   String(seconds%60).padStart(2,'0');
+  if(left<=0)ending();
+ }
+ function beginTimer(){
+  data.run=Date.now();save();
+  screen('nsRunning');
+  $('nsRunLine').textContent='……ちゃんとやってくださいね。';
+  image(story.pic+2);
+  $('nsRunImage').src=$('nsImage').src;
+  tick();interval=setInterval(tick,500);
+ }
+ function startStory(){
+  screen('nsChoices');
+  line(previousLine());
+  image(story.pic);
+  $('nsChapter').textContent='DAY '+day+' / 7';
+  $('nsTitle').textContent=story.title;
+  $('nsChoiceList').replaceChildren();
+  story.choices.forEach((choice,i)=>{
+   const b=document.createElement('button');
+   b.textContent=choice[0];
+   b.onclick=()=>{
+    chosen=i;data.choices[day]=i;save();
+    line('ノア「'+choice[1]+'」');
+    screen('nsPrepare');
+    $('nsTask').textContent=story.task;
+    image(story.pic+1);
+   };
+   $('nsChoiceList').append(b);
+  });
+ }
+ $('nsEnter').onclick=startStory;
+ $('nsStart').onclick=beginTimer;
+ $('nsClose').onclick=()=>{
+  screen('nsIntro');
+  line('……明日も来るんでしょう？');
+  $('nsTitle').textContent='ノアと、明日をなくした部屋';
+  $('nsChapter').textContent="NOAH'S DIARY";
+  image(20);
+ };
+ // 初回訪問日を固定。日付が変われば次の章へ。
+ $('nsChapter').textContent='DAY '+day+' / 7';
+ $('nsTitle').textContent=story.title;
+ line(previousLine());
+ image(story.pic);
+ if(data.done[today()]){
+  screen('nsEnding');
+  $('nsEndingLine').textContent=story.end;
+  $('nsNext').textContent='ノア「'+story.hook+'」';
+ }else if(data.run){
+  screen('nsRunning');
+  $('nsRunLine').textContent='……戻ってきましたね。続けましょう。';
+  $('nsRunImage').src=photosFallback();
+  interval=setInterval(tick,500);tick();
+ }else screen('nsIntro');
+ function photosFallback(){return $('nsImage').src}
+ save();
+})();
+</script>
+
 </section>
 </body></html>
