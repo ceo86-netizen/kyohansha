@@ -356,5 +356,69 @@ render();
 })();
 </script>
 
+
+<style>
+#sqGrowthBoard{margin:14px 0;padding:16px;border-radius:16px;color:#fff;background:linear-gradient(145deg,#26383b,#41483e);border:1px solid #b99b68}
+#sqGrowthBoard h3{margin:0 0 12px;color:#f0d7a5;font-size:17px}
+.sq-growth-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.sq-growth-stat{padding:12px;border-radius:12px;background:#ffffff12}
+.sq-growth-stat strong{display:block;font-size:25px}
+.sq-growth-stat small{color:#e4d8bd}
+.sq-growth-bar{height:8px;border-radius:8px;background:#ffffff25;margin-top:9px;overflow:hidden}
+.sq-growth-bar span{display:block;height:100%;background:#e5c88e;border-radius:8px}
+#sqGrowthMessage{font-size:13px;line-height:1.7;margin:12px 0 0}
+</style>
+<script>
+(()=>{
+const historyKey="sqFollowupV1";
+const anchor=document.getElementById("sqHistory");
+if(!anchor)return;
+const board=document.createElement("section");
+board.id="sqGrowthBoard";
+anchor.insertAdjacentElement("afterend",board);
+const today=new Date();
+const dateKey=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
+function period(days){
+ const start=new Date(today);start.setDate(start.getDate()-(days-1));
+ const from=dateKey(start),to=dateKey(today);
+ let rows=[];
+ try{const data=JSON.parse(localStorage.getItem(historyKey)||"{}");rows=Array.isArray(data.history)?data.history:[]}catch(e){}
+ return rows.filter(r=>r&&r.followupDate>=from&&r.followupDate<=to);
+}
+function stat(label,rows){
+ const improved=rows.filter(r=>r.outcome==="improved").length;
+ const same=rows.filter(r=>r.outcome==="same").length;
+ const missed=rows.filter(r=>r.outcome==="missed").length;
+ const total=improved+same+missed;
+ return{label,improved,same,missed,total,rate:total?Math.round(improved/total*100):0};
+}
+function makeStat(s){
+ const box=document.createElement("div");box.className="sq-growth-stat";
+ const label=document.createElement("small");label.textContent=s.label;
+ const number=document.createElement("strong");number.textContent=s.improved+"回";
+ const caption=document.createElement("small");caption.textContent="効果を確認";
+ const detail=document.createElement("small");detail.textContent="回答 "+s.total+"回 ／ 変化なし "+s.same+"回 ／ 未達 "+s.missed+"回";
+ const bar=document.createElement("div");bar.className="sq-growth-bar";
+ const fill=document.createElement("span");fill.style.width=s.rate+"%";bar.appendChild(fill);
+ box.append(label,number,caption,detail,bar);return box;
+}
+function render(){
+ const week=stat("直近7日間",period(7));
+ const month=stat("直近30日間",period(30));
+ board.replaceChildren();
+ const title=document.createElement("h3");title.textContent="冒険の積み重ね";
+ const grid=document.createElement("div");grid.className="sq-growth-grid";
+ grid.append(makeStat(week),makeStat(month));
+ const message=document.createElement("p");message.id="sqGrowthMessage";
+ message.textContent=!month.total?"ここから記録が始まる。小さな冒険の結果を確かめていこう。":"この30日間で "+month.total+"回、冒険の効果を確認した。効果があったと答えたのは "+month.improved+"回。";
+ board.append(title,grid,message);
+}
+render();
+const followup=document.getElementById("sqFollowup");
+if(followup)followup.addEventListener("click",()=>{setTimeout(render,150)});
+window.addEventListener("storage",event=>{if(event.key===historyKey)render()});
+})();
+</script>
+
 </section>
 </body></html>
