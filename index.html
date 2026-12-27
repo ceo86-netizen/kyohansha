@@ -1403,5 +1403,281 @@ color:white;padding:15px;border-radius:13px;margin:6px 0;font-size:15px}
 })();
 </script>
 
+<style>
+#noahJournal{
+ position:fixed;inset:0;z-index:100002;
+ background:linear-gradient(160deg,#171c2d,#282638 65%,#171c27);
+ color:#f4eee9;font-family:system-ui,sans-serif;
+ overflow-y:auto;padding:20px 20px 35px;
+}
+#noahJournal *{box-sizing:border-box}
+#noahJournal .nj-wrap{max-width:440px;margin:auto;text-align:center}
+#noahJournal .nj-noah{
+ width:210px;height:220px;object-fit:contain;
+ display:block;margin:8px auto;
+}
+#noahJournal .nj-date{font-size:11px;letter-spacing:3px;opacity:.6}
+#noahJournal .nj-title{font-size:23px;font-weight:800;margin:8px}
+#noahJournal .nj-speech{
+ text-align:left;line-height:1.9;padding:15px;
+ background:#ffffff10;border:1px solid #ffffff22;
+ border-radius:15px;margin:15px 0;
+}
+#noahJournal .nj-question{font-size:19px;font-weight:700;
+ line-height:1.7;margin:22px 0 12px}
+#noahJournal textarea{
+ display:block;width:100%;height:100px;resize:vertical;
+ padding:15px;border-radius:14px;border:1px solid #b9a39a;
+ background:#ffffff12;color:white;font-size:16px;
+ line-height:1.7;outline:none;
+}
+#noahJournal textarea::placeholder{color:#aaa}
+#noahJournal button{
+ width:100%;border:0;border-radius:14px;
+ background:#98715e;color:white;padding:16px;
+ font-size:16px;font-weight:bold;margin-top:12px;
+}
+#noahJournal .nj-small{
+ font-size:12px;opacity:.6;line-height:1.8;
+ margin:12px 0;
+}
+#noahJournal .nj-link{
+ display:inline-block;font-size:12px;color:#cbb7a7;
+ text-decoration:underline;cursor:pointer;margin:14px;
+}
+#noahJournal .nj-reply{
+ text-align:left;background:#ffffff12;
+ border-left:3px solid #b89a85;
+ border-radius:5px;padding:15px;margin-top:20px;
+ line-height:1.9;
+}
+#noahJournal .nj-hidden{display:none!important}
+#noahJournal .nj-entry{
+ text-align:left;padding:13px;margin:9px 0;
+ background:#ffffff10;border-radius:12px;
+}
+#noahJournal .nj-entry button{
+ text-align:left;background:transparent;
+ padding:5px;margin:0;font-size:14px;
+}
+#noahJournal .nj-quote{color:#e7c9a9}
+</style>
+
+<div id="noahJournal">
+ <div class="nj-wrap">
+
+  <section id="njMain">
+   <div class="nj-date" id="njDate"></div>
+   <div class="nj-title">ノアの1行日記</div>
+   <img class="nj-noah" id="njNoah" src="noah-01.webp">
+   <div class="nj-speech" id="njYesterday">
+    ……今日も来たんですね。何か書いていきますか？
+   </div>
+
+   <div class="nj-question" id="njQuestion"></div>
+   <textarea id="njInput" maxlength="300"
+    placeholder="1行だけでもいいですよ。"></textarea>
+
+   <div class="nj-small">長く書かなくて結構です。正直にどうぞ。</div>
+   <button id="njSave">今日のことを書く</button>
+
+   <div id="njReply" class="nj-reply nj-hidden"></div>
+   <div id="njTomorrow" class="nj-small nj-hidden"></div>
+
+   <span class="nj-link" id="njArchiveLink">過去の日記を読み返す</span>
+  </section>
+
+  <section id="njArchive" class="nj-hidden">
+   <div class="nj-title">あなたの日記</div>
+   <div class="nj-small">書いた日の記録は、ここに残ります。</div>
+   <div id="njEntries"></div>
+   <div id="njSelected" class="nj-reply nj-hidden"></div>
+   <span class="nj-link" id="njBack">今日に戻る</span>
+  </section>
+
+ </div>
+</div>
+
+<script>
+(()=>{
+ const $=id=>document.getElementById(id);
+ const KEY='noahJournalV1';
+
+ const questions=[
+  '今日、少しだけ嬉しかったことは？',
+  '今日、誰かに感謝したくなった瞬間は？',
+  '今日の自分を褒めるなら、何を褒める？',
+  '今日、昨日より少しマシになったことは？',
+  '今日、思わず笑ったことは？',
+  '今日、面倒なのにやり切ったことは？',
+  '今日の自分に一言かけるなら？',
+  '最近、もう一度やってみたいと思ったことは？',
+  '今日、心が落ち着いた瞬間は？',
+  '今日、やらなくて正解だったことは？',
+  '今の自分が大切にしたいことは？',
+  '今日、小さくても誇れることは？',
+  '明日の自分に任せたいことは？',
+  '1週間前の自分に教えてあげたいことは？'
+ ];
+
+ const replies=[
+  'それが嬉しかったんですか。意外と小さなことで満足するんですね。……悪くないですけど。',
+  '「誰かに感謝したくなった」んですね。ちゃんと見ているじゃないですか。そういうところは大事にしてください。',
+  '「自分を褒める」なんて珍しいですね。自分の働きくらい、自分で認めておきなさい。',
+  '「昨日より少しマシ」。その比較なら悪くないですね。他人と比べるより、よほど健全です。',
+  '「笑ったこと」があったんですね。……何ですか、その顔。思い出し笑いですか？',
+  '「面倒なのにやり切った」。そこは認めます。誰も見ていないところでやるのが一番大変ですから。',
+  '自分に何を言ったんですか。……その言葉、明日のあなたにも覚えておいてほしいですね。',
+  '「もう一度やってみたい」。それ、忘れないでください。いつか本当にやるかもしれませんよ。',
+  '「心が落ち着いた瞬間」ですか。そういう時間を、ちゃんと覚えておくのは大切ですね。',
+  '「やらなくて正解だったこと」ですか。やらない選択も、立派な判断です。',
+  '「大切にしたいこと」。簡単に変えないでくださいね。自分で選んだものなんでしょう？',
+  '「誇れること」があるなら、書いておけばいいんです。自分で自分を過小評価しないように。',
+  '明日の自分に任せるんですか。……まあ、今日の自分だけで全部背負う必要もないですね。',
+  '「1週間前の自分」に伝えたいこと。少なくとも、あなたは少し先まで来たということです。'
+ ];
+
+ let data;
+ try{
+  data=JSON.parse(localStorage.getItem(KEY)||'null');
+ }catch(e){data=null;}
+
+ const date=()=>{
+  const d=new Date();
+  return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),
+   String(d.getDate()).padStart(2,'0')].join('-');
+ };
+ const shift=(n)=>{
+  const d=new Date();
+  d.setDate(d.getDate()+n);
+  return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),
+   String(d.getDate()).padStart(2,'0')].join('-');
+ };
+ const parse=s=>new Date(s+'T00:00:00').getTime();
+
+ if(!data||!data.startDate){
+  data={startDate:date(),entries:{}};
+ }
+ if(!data.entries)data.entries={};
+
+ const today=date();
+ const yesterday=shift(-1);
+ const day=Math.max(0,Math.floor(
+  (parse(today)-parse(data.startDate))/86400000
+ ));
+ const qi=day%questions.length;
+ const quote=text=>text.length>55?text.slice(0,55)+'…':text;
+
+ function saveData(){
+  try{localStorage.setItem(KEY,JSON.stringify(data));}
+  catch(e){alert('保存できませんでした。端末の保存容量を確認してください。');}
+ }
+
+ function setImage(id,n){
+  $(id).src='noah-'+String((n-1)%20+1).padStart(2,'0')+'.webp';
+ }
+
+ function yesterdayMemory(){
+  const old=data.entries[yesterday];
+  if(old&&old.text){
+   $('njYesterday').textContent=
+    '昨日のあなた：「'+quote(old.text)+'」……今日はどんなことがあったんですか？';
+  }else{
+   const previous=Object.keys(data.entries)
+    .filter(k=>k<today&&data.entries[k].text)
+    .sort().pop();
+   if(previous){
+    $('njYesterday').textContent=
+     '昨日は空白でしたね。前に書いた「'+
+     quote(data.entries[previous].text)+'」は覚えていますよ。';
+   }else{
+    $('njYesterday').textContent=
+     '……今日も来たんですね。何か書いていきますか？';
+   }
+  }
+ }
+
+ function makeReply(text){
+  const q=quote(text);
+  if(/疲れ|つら|しんど|失敗|できな|無理|悲し|不安/.test(text)){
+   return '「'+q+'」ですか。無理にいい話にしなくて結構です。そういう日も記録しておけばいいんです。';
+  }
+  return '「'+q+'」ですか。'+replies[qi];
+ }
+
+ function tomorrowHint(){
+  $('njTomorrow').textContent=
+   '明日の問い：'+questions[(qi+1)%questions.length].slice(0,13)+'……';
+  $('njTomorrow').classList.remove('nj-hidden');
+ }
+
+ function showSaved(entry){
+  $('njReply').textContent='ノア「'+entry.reply+'」';
+  $('njReply').classList.remove('nj-hidden');
+  $('njSave').textContent='今日の記録を更新する';
+  tomorrowHint();
+ }
+
+ $('njDate').textContent=today.replace(/-/g,' / ');
+ $('njQuestion').textContent=questions[qi];
+ setImage('njNoah',qi+1);
+ yesterdayMemory();
+
+ const existing=data.entries[today];
+ if(existing){
+  $('njInput').value=existing.text;
+  showSaved(existing);
+ }
+
+ $('njSave').onclick=()=>{
+  const text=$('njInput').value.replace(/\s+/g,' ').trim();
+  if(!text){
+   $('njInput').focus();
+   $('njInput').placeholder='一言でも大丈夫ですよ。';
+   return;
+  }
+  const reply=makeReply(text);
+  const entry={text,reply,prompt:questions[qi]};
+  data.entries[today]=entry;
+  saveData();
+  showSaved(entry);
+  $('njYesterday').textContent='ノア「'+reply+'」';
+  setImage('njNoah',qi+5);
+ };
+
+ $('njArchiveLink').onclick=()=>{
+  $('njMain').classList.add('nj-hidden');
+  $('njArchive').classList.remove('nj-hidden');
+  $('njSelected').classList.add('nj-hidden');
+  const list=$('njEntries');
+  list.replaceChildren();
+  Object.keys(data.entries).sort().reverse().forEach(k=>{
+   const entry=data.entries[k];
+   const item=document.createElement('div');
+   item.className='nj-entry';
+   const b=document.createElement('button');
+   b.textContent=k+'　'+entry.text;
+   b.onclick=()=>{
+    $('njSelected').textContent=
+     k+'｜'+entry.prompt+'　あなた：「'+entry.text+
+     '」　ノア：「'+entry.reply+'」';
+    $('njSelected').classList.remove('nj-hidden');
+   };
+   item.append(b);
+   list.append(item);
+  });
+  if(!list.children.length){
+   list.textContent='まだ記録はありません。今日から始めれば十分です。';
+  }
+ };
+
+ $('njBack').onclick=()=>{
+  $('njArchive').classList.add('nj-hidden');
+  $('njMain').classList.remove('nj-hidden');
+ };
+ saveData();
+})();
+</script>
+
 </section>
 </body></html>
