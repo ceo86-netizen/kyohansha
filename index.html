@@ -905,5 +905,49 @@ if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded"
 })();
 </script>
 
+
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+function setup(){
+ const history=$("sqHistory");
+ if(!history||$("sqBackup"))return;
+ const panel=document.createElement("section");
+ panel.id="sqBackup";
+ panel.style.cssText="margin:14px 0;padding:15px;border:1px solid #a58b68;border-radius:15px";
+ panel.innerHTML='<p style="font-weight:bold;margin:0 0 8px">冒険データのバックアップ</p><p style="font-size:13px;margin:0 0 10px">記録を守ろう。端末を替えても、足跡は残る。</p><button type="button" id="sqBackupExport" style="width:100%;padding:12px;border:0;border-radius:24px;font-weight:bold;margin-bottom:8px">バックアップを保存する</button><input type="file" id="sqBackupFile" accept="application/json" style="width:100%"><p id="sqBackupMessage" aria-live="polite" style="font-size:13px;margin:10px 0 0"></p>';
+ history.insertAdjacentElement("afterend",panel);
+ $("sqBackupExport").addEventListener("click",()=>{
+  const data={};
+  for(let i=0;i<localStorage.length;i++){
+   const key=localStorage.key(i);
+   if(key&&key.startsWith("sq"))data[key]=localStorage.getItem(key);
+  }
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;a.download="noah-adventure-backup.json";a.click();
+  URL.revokeObjectURL(url);
+  $("sqBackupMessage").textContent="保存した。";
+ });
+ $("sqBackupFile").addEventListener("change",e=>{
+  const file=e.target.files&&e.target.files[0];
+  if(!file)return;
+  if(file.size>1000000){$("sqBackupMessage").textContent="ファイルが大きすぎる。";return}
+  file.text().then(text=>{
+   try{
+    const data=JSON.parse(text);
+    Object.keys(data).forEach(key=>{
+     if(key.startsWith("sq"))localStorage.setItem(key,String(data[key]));
+    });
+    $("sqBackupMessage").textContent="復元した。再読み込みしてね。";
+   }catch(_){$("sqBackupMessage").textContent="形式が違う。"}
+  });
+ });
+}
+if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",setup,{once:true})}else{setup()}
+})();
+</script>
+
 </section>
 </body></html>
