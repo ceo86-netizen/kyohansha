@@ -41,8 +41,8 @@ textarea{width:100%;min-height:120px;padding:16px;margin-top:12px;border:1px sol
 <button id="bgmButton" class="bgm-button" type="button" aria-label="BGMを再生" aria-pressed="false">♪</button>
 <audio id="bgm" src="moonlight-violin.mp3" loop preload="none"></audio>
 <div class="tag">共犯者</div>
-<h1>あなたの友達は今、あなたに何かを言わせようとしています。<br>友達がいない日は、昨日の自分が仕掛けています。</h1>
-<button class="primary" onclick="openSoloCase()">1人で始める</button>
+<h1>今日の生活に、秘密を1つ仕掛けよう。</h1>
+<button class="primary" onclick="openCardDraw()">引け。10分以内にやれ</button>
 <button onclick="openAmbush()">襲撃を受ける</button>
 <button onclick="start('pair')">共犯者を作る</button>
 <button onclick="openSeal()">封をする</button>
@@ -153,6 +153,16 @@ textarea{width:100%;min-height:120px;padding:16px;margin-top:12px;border:1px sol
     <button onclick="chooseCase('objects')">物の違和感</button>
   </div>
   <p id="caseProgress"></p>
+  <button onclick="goHome()">入口へ戻る</button>
+</section>
+<section id="cardDraw" class="screen">
+  <div class="tag">今日の秘密任務</div>
+  <h1>引け。10分以内にやれ</h1>
+  <p>任務を選ぶ。日常で実行する。あとで記録を開く。引いたらタイマーが始まる。</p>
+  <button class="clue" id="drawCard" onclick="drawMission()">裏返ったカードを引く</button>
+  <div id="drawnMission" class="mission"></div>
+  <p id="drawTimer"></p>
+  <button class="primary" id="drawDone" onclick="doneDraw()" style="display:none">遂行した</button>
   <button onclick="goHome()">入口へ戻る</button>
 </section>
 </main>
@@ -329,6 +339,31 @@ function chooseCase(type){
   const caseMissions={words:'今日、目にした言葉を一つ選べ。普段と違う意味に読み替えてみろ。',color:'今日、普段は意識しない色を3つ見つける。',objects:'今日、身近な物を一つ選べ。その物の特徴を3つ発見しろ。'};
   start('solo');
   if(state){state.mission=caseMissions[type];state.caseChoice=type;save();document.getElementById('mission').textContent=state.mission;}
+}
+
+let drawTimerId=null,drawDeadline=0,drawCount=0;
+function openCardDraw(){show('cardDraw');document.getElementById('drawCard').style.display='block';document.getElementById('drawnMission').textContent='';document.getElementById('drawTimer').textContent='';document.getElementById('drawDone').style.display='none';}
+function drawMission(){
+  const pool=(typeof SOLO_MISSIONS!=="undefined"?SOLO_MISSIONS:[]);
+  const m=pool.length?pool[Math.floor(Math.random()*pool.length)].text:missions[0];
+  drawCount++;
+  document.getElementById('drawCard').style.display='none';
+  document.getElementById('drawnMission').textContent=m;
+  document.getElementById('drawDone').style.display='block';
+  drawDeadline=Date.now()+10*60*1000;
+  clearInterval(drawTimerId);
+  drawTimerId=setInterval(()=>{
+    const left=Math.max(0,drawDeadline-Date.now());
+    document.getElementById('drawTimer').textContent='残り '+Math.floor(left/60000)+'分'+Math.floor(left%60000/1000)+'秒';
+    if(left<=0){clearInterval(drawTimerId);document.getElementById('drawTimer').textContent='時間切れ。任務は消えた。';document.getElementById('drawDone').style.display='none';document.getElementById('drawCard').style.display='block';document.getElementById('drawCard').textContent='もう1枚引く';}
+  },500);
+}
+function doneDraw(){
+  clearInterval(drawTimerId);
+  document.getElementById('drawTimer').textContent='遂行した。新しい封筒が届いた。';
+  document.getElementById('drawDone').style.display='none';
+  document.getElementById('drawCard').style.display='block';
+  document.getElementById('drawCard').textContent='連鎖任務を引く（'+drawCount+'枚目）';
 }
 </script>
 </body>
