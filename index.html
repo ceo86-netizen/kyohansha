@@ -25,6 +25,8 @@ button:active{background:#333}
 #circleList{border:1px solid #444;border-radius:12px;padding:14px;margin:15px 0;line-height:2}
 #circleList .node{display:inline-block;padding:8px 12px;border:1px solid #777;border-radius:20px;margin:5px}
 #circleList .link{color:#888;text-align:center}
+.letter{border:1px solid #666;border-radius:14px;padding:22px;margin:24px 0;line-height:1.9;background:#111;font-size:19px}
+#soloLetterNote{color:#aaa;line-height:1.8}
 .share-code{font-size:24px;letter-spacing:4px;text-align:center;padding:14px;border:1px dashed #666;border-radius:10px;margin:10px 0}
 textarea{width:100%;min-height:120px;padding:16px;margin-top:12px;border:1px solid #555;border-radius:10px;background:#171717;color:white;font-size:16px;font-family:inherit}
 </style>
@@ -36,7 +38,8 @@ textarea{width:100%;min-height:120px;padding:16px;margin-top:12px;border:1px sol
 <audio id="bgm" src="moonlight-violin.mp3" loop preload="none"></audio>
 <div class="tag">共犯者</div>
 <h1>あなたの友達は今、あなたに何かを言わせようとしています。<br>友達がいない日は、昨日の自分が仕掛けています。</h1>
-<button class="primary" onclick="start('solo')">1人で始める</button>
+<button class="primary" onclick="openSoloReveal()">1人で始める</button>
+<button onclick="openAmbush()">襲撃を受ける</button>
 <button onclick="start('pair')">共犯者を作る</button>
 <button onclick="openSeal()">封をする</button>
 <button onclick="openJournal()">記録帳</button>
@@ -112,6 +115,24 @@ textarea{width:100%;min-height:120px;padding:16px;margin-top:12px;border:1px sol
   <p>共犯関係の解消はいつでも自由です。理由を説明する必要も、相手に許可を求める必要もありません。</p>
   <button onclick="goHome()">入口へ戻る</button>
 </section>
+<section id="soloReveal" class="screen">
+  <div class="tag">YESTERDAY'S LETTER</div>
+  <h1>昨日の自分からの封書</h1>
+  <div id="soloLetter" class="letter"></div>
+  <p id="soloLetterNote"></p>
+  <button class="primary" onclick="acceptSoloLetter()">この封書を受け取る</button>
+  <button onclick="goHome()">入口へ戻る</button>
+</section>
+<section id="ambush" class="screen">
+  <div class="tag">AMBUSH</div>
+  <h1>襲撃</h1>
+  <p id="ambushNote">今日のどこかで、任務があなたを襲います。いつ来るかは分かりません。</p>
+  <div id="ambushMission" class="mission"></div>
+  <p id="ambushTimer"></p>
+  <button class="primary" id="ambushStart" onclick="startAmbush()">襲撃を待つ</button>
+  <button id="ambushDone" onclick="doneAmbush()" style="display:none">遂行した</button>
+  <button onclick="goHome()">入口へ戻る</button>
+</section>
 </main>
 <script src="missions.js"></script>
 <script>
@@ -179,15 +200,15 @@ function showSaved(){
 showSaved();
 const bgm=document.getElementById('bgm');
 const bgmButton=document.getElementById('bgmButton');
-bgmButton.addEventListener('click',async()=>{
-  if(bgm.paused){
-    try{await bgm.play();bgmButton.classList.add('playing');bgmButton.setAttribute('aria-label','BGMを停止');bgmButton.setAttribute('aria-pressed','true');}
-    catch(e){console.error('BGMを再生できませんでした。',e);}
-  }else{
-    bgm.pause();bgmButton.classList.remove('playing');bgmButton.setAttribute('aria-label','BGMを再生');bgmButton.setAttribute('aria-pressed','false');
-  }
-});
-
+let bgmBlocked=false,bgmUserStopped=false,bgmStarted=false;
+function updateBgmButton(){const playing=!bgm.paused;bgmButton.classList.toggle('playing',playing);bgmButton.textContent=playing?'♫':'♪';bgmButton.setAttribute('aria-label',playing?'BGMを停止':'BGMを再生');bgmButton.setAttribute('aria-pressed',String(playing));}
+async function startBgm(){if(bgmUserStopped||!bgm.paused)return;try{await bgm.play();bgmBlocked=false;bgmStarted=true;}catch(e){bgmBlocked=true;}updateBgmButton();}
+bgmButton.addEventListener('click',async(event)=>{event.stopPropagation();if(bgm.paused){bgmUserStopped=false;await startBgm();}else{bgmUserStopped=true;bgm.pause();updateBgmButton();}});
+function firstInteraction(){if(bgmBlocked&&!bgmUserStopped)startBgm();}
+document.addEventListener('pointerdown',firstInteraction);
+document.addEventListener('touchstart',firstInteraction,{passive:true});
+document.addEventListener('click',firstInteraction);
+window.addEventListener('load',()=>{bgm.loop=true;bgm.volume=0.7;startBgm();});
 function get(){return state||{}}
 function goHome(){show('entry');showSaved();}
 function openJournal(){showJournal();show('journal');}
@@ -237,6 +258,44 @@ function confirmPartner(){let id=document.getElementById('confirmInput').value.t
 function dissolvePartner(i){let c=circleGet();c.members.splice(i,1);circleSave(c);renderCircle();}
 function renderCircle(){let c=circleGet(),box=document.getElementById('circleList');if(!box)return;let nodes=['あなた',...c.members];let title=nodes.length>=3?'三角共犯が成立しています':'共犯者を待っています';box.innerHTML='<strong>'+title+'</strong><br>'+nodes.map((n,i)=>'<span class="node">'+n+(i?' <button onclick="dissolvePartner('+(i-1)+')">解消</button>':'')+'</span>').join('<div class="link">↕</div>');}
 renderCircle();
+
+const soloKey='kyohanSolo';
+const soloGet=()=>JSON.parse(localStorage.getItem(soloKey)||'{}');
+const soloSave=x=>localStorage.setItem(soloKey,JSON.stringify(x));
+const soloThemes=['見慣れた世界を、初めて見るように眺める。','普段の選択から、少しだけ外れてみる。','何気ない瞬間を、事件として残す。','昨日の自分が、今日の自分に賭けていた。'];
+function openSoloReveal(){
+  const d=soloGet();const today=new Date().toISOString().slice(0,10);
+  const letter=document.getElementById('soloLetter');const note=document.getElementById('soloLetterNote');
+  const pred=state&&state.prediction?state.prediction:d.prediction;
+  const predDate=state&&state.predictionDate?state.predictionDate.slice(0,10):d.predictionDate;
+  if(!pred){letter.textContent='封書はまだ届いていません。';note.textContent='まず「封をする」から、明日の自分へ予測を残してください。今日は通常の任務で始められます。';}
+  else if(predDate===today){letter.textContent='この封書は、明日開きます。';note.textContent='昨日の自分が仕掛けた秘密は、まだ開けません。今日は通常の任務で始められます。';}
+  else{letter.textContent='「'+pred+'」';note.textContent='昨日のあなたは、今日のあなたがこれをするだろうと予測していました。';}
+  show('soloReveal');
+}
+function acceptSoloLetter(){start('solo');}
+let ambushTimerId=null,ambushDeadline=0;
+function openAmbush(){show('ambush');}
+function startAmbush(){
+  document.getElementById('ambushStart').style.display='none';
+  document.getElementById('ambushNote').textContent='襲撃を待っています。いつ来るかは分かりません。この画面を開いたままにしてください。';
+  const wait=5000+Math.random()*55000;
+  setTimeout(()=>{
+    const pool=(typeof SOLO_MISSIONS!=="undefined"?SOLO_MISSIONS:[]);
+    const m=pool.length?pool[Math.floor(Math.random()*pool.length)].text:missions[0];
+    document.getElementById('ambushMission').textContent=m;
+    document.getElementById('ambushNote').textContent='襲撃だ。今から10分以内に遂行せよ。';
+    document.getElementById('ambushDone').style.display='block';
+    ambushDeadline=Date.now()+10*60*1000;
+    ambushTimerId=setInterval(()=>{
+      const left=Math.max(0,ambushDeadline-Date.now());
+      document.getElementById('ambushTimer').textContent='残り '+Math.floor(left/60000)+'分'+Math.floor(left%60000/1000)+'秒';
+      if(left<=0){clearInterval(ambushTimerId);document.getElementById('ambushNote').textContent='襲撃は消えた。機会は二度と来ない。';document.getElementById('ambushDone').style.display='none';}
+    },500);
+    if(navigator.vibrate)navigator.vibrate([200,100,200]);
+  },wait);
+}
+function doneAmbush(){clearInterval(ambushTimerId);document.getElementById('ambushNote').textContent='遂行した。今日の襲撃を生き延びた。';document.getElementById('ambushTimer').textContent='';document.getElementById('ambushDone').style.display='none';}
 </script>
 </body>
 </html>
