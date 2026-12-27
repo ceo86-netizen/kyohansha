@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>共犯者</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080808;color:#f5f5f5;font-family:system-ui,sans-serif}
+main{position:relative;max-width:480px;min-height:100dvh;margin:auto;padding:28px 22px;display:flex;flex-direction:column;justify-content:center}
+h1{font-size:28px;line-height:1.7;font-weight:600}
+p{line-height:1.8;color:#bbb}
+button,input{width:100%;padding:16px;margin-top:12px;border:1px solid #555;border-radius:10px;background:#171717;color:white;font-size:16px}
+button:active{background:#333}
+.primary{background:#f5f5f5;color:#111;border-color:white}
+.screen{display:none}.screen.active{display:block}
+.mission{font-size:26px;line-height:1.6;margin:35px 0}
+.tag{font-size:12px;color:#999;letter-spacing:2px}
+#timer{font-size:14px;color:#aaa;text-align:right}
+.bgm-button{position:absolute;top:18px;right:18px;width:42px;height:42px;padding:0;margin:0;border:1px solid #555;border-radius:50%;background:#171717;color:#ddd;font-size:20px;cursor:pointer}
+.bgm-button.playing{color:#fff;border-color:#fff}
+#records article{padding:14px 0;border-bottom:1px solid #333;line-height:1.7}
+#exclusions label{display:block;margin:14px 0;font-size:17px}
+#exclusions input{width:auto;margin-right:12px}
+#circleList{border:1px solid #444;border-radius:12px;padding:14px;margin:15px 0;line-height:2}
+#circleList .node{display:inline-block;padding:8px 12px;border:1px solid #777;border-radius:20px;margin:5px}
+#circleList .link{color:#888;text-align:center}
+.share-code{font-size:24px;letter-spacing:4px;text-align:center;padding:14px;border:1px dashed #666;border-radius:10px;margin:10px 0}
+textarea{width:100%;min-height:120px;padding:16px;margin-top:12px;border:1px solid #555;border-radius:10px;background:#171717;color:white;font-size:16px;font-family:inherit}
+</style>
+</head>
+<body>
+<main>
+<section id="entry" class="screen active">
+<button id="bgmButton" class="bgm-button" type="button" aria-label="BGMを再生" aria-pressed="false">♪</button>
+<audio id="bgm" src="moonlight-violin.mp3" loop preload="none"></audio>
+<div class="tag">共犯者</div>
+<h1>あなたの友達は今、あなたに何かを言わせようとしています。<br>友達がいない日は、昨日の自分が仕掛けています。</h1>
+<button class="primary" onclick="start('solo')">1人で始める</button>
+<button onclick="start('pair')">共犯者を作る</button>
+<button onclick="openSeal()">封をする</button>
+<button onclick="openJournal()">記録帳</button>
+<button onclick="openCircle()">共犯者の輪</button>
+<button onclick="openSettings()">設定と安全</button>
+<p id="saved"></p>
+</section>
+<section id="missionScreen" class="screen">
+<div class="tag">今日の任務</div>
+<div id="mission" class="mission"></div>
+<button class="primary" onclick="act('遂行した')">遂行した</button>
+<button onclick="act('見破りを告発した')">見破りを告発する</button>
+<button onclick="act('今日は休んだ')">今日は休む</button>
+</section>
+<section id="answer" class="screen">
+<div id="timer"></div>
+<div id="actLabel" class="tag"></div>
+<h1 id="answerTitle"></h1>
+<p id="answerText"></p>
+<input id="guess" placeholder="相手の任務を推理して入力">
+<button id="next" class="primary" onclick="nextAct()">推理を確定する</button>
+</section>
+<section id="seal" class="screen">
+  <div class="tag">TOMORROW'S SECRET</div>
+  <h1>封をする</h1>
+  <p>明日の自分は、今日の予測どおりに動くだろうか。</p>
+  <textarea id="prediction" placeholder="明日の自分への予測を書く"></textarea>
+  <button class="primary" onclick="savePrediction()">封をする</button>
+  <p id="sealMessage"></p>
+  <button onclick="goHome()">入口へ戻る</button>
+</section>
+<section id="journal" class="screen">
+  <div class="tag">CASE RECORDS</div>
+  <h1>記録帳</h1>
+  <p>これまでの事件と称号です。</p>
+  <div id="records"></div>
+  <button onclick="goHome()">入口へ戻る</button>
+</section>
+<section id="settings" class="screen">
+  <div class="tag">SETTINGS &amp; SAFETY</div>
+  <h1>設定と安全</h1>
+  <p>共犯関係の解消はいつでも自由です。理由を説明する必要も、相手に許可を求める必要もありません。</p>
+  <h2>出さない任務</h2>
+  <div id="exclusions">
+    <label><input type="checkbox" value="言葉">言葉</label>
+    <label><input type="checkbox" value="潜入">潜入</label>
+    <label><input type="checkbox" value="予測">予測</label>
+    <label><input type="checkbox" value="観察">観察</label>
+  </div>
+  <button class="primary" onclick="saveExclusions()">任務の除外を保存</button>
+  <p id="exclusionMessage"></p>
+  <button onclick="exportData()">データを書き出す</button>
+  <button onclick="deleteAll()">すべてのデータを削除</button>
+  <button onclick="goHome()">入口へ戻る</button>
+</section>
+<section id="circle" class="screen">
+  <div class="tag">SECRET NETWORK</div>
+  <h1>共犯者の輪</h1>
+  <p>秘密は、一人から二人へ。二人から輪へ。</p>
+  <div id="circleList"></div>
+  <h2>共犯者を招く</h2>
+  <button class="primary" onclick="makeInvite()">招待コードを作る</button>
+  <p>相手に渡すコード</p>
+  <div id="inviteCode" class="share-code">未発行</div>
+  <h2>招待を受ける</h2>
+  <input id="inviteInput" maxlength="12" placeholder="招待コードを入力">
+  <button onclick="acceptInvite()">招待を受ける</button>
+  <p>招待した相手に返す確認コード</p>
+  <div id="replyCode" class="share-code">未発行</div>
+  <h2>招待を確定する</h2>
+  <input id="confirmInput" maxlength="12" placeholder="相手の確認コードを入力">
+  <button onclick="confirmPartner()">ペア成立</button>
+  <p>共犯関係の解消はいつでも自由です。理由を説明する必要も、相手に許可を求める必要もありません。</p>
+  <button onclick="goHome()">入口へ戻る</button>
+</section>
+</main>
+<script src="missions.js"></script>
+<script>
+const missions=[
+"今日、普段なら見落とすものを一つ見つけろ。",
+"今日、いつもと違うものを一つ選べ。",
+"今日、誰にも言わずに小さな親切を一つしろ。",
+"今日、見慣れた景色に映画のタイトルをつけろ。",
+"今日、普段使わない言葉を一度だけ自然に使え。",
+"今日、自分の持ち物一つに名前をつけろ。",
+"今日、後回しにしていた小さなことを一つ終わらせろ。",
+"今日、一番印象に残った音を覚えておけ。"
+];
+let state=JSON.parse(localStorage.getItem("kyohansha")||"null");
+let timer=null,seconds=30,phase=0;
+const $=id=>document.getElementById(id);
+function show(id){document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));$(id).classList.add("active")}
+function save(){localStorage.setItem("kyohansha",JSON.stringify(state))}
+function start(mode){
+ const today=new Date().toDateString();
+ if(!state||state.date!==today){
+  state={date:today,mode,mission:(typeof SOLO_MISSIONS!=="undefined"?SOLO_MISSIONS.filter(m=>!JSON.parse(localStorage.getItem("kyohanExclusions")||"[]").includes(m.type))[Math.floor(Math.random()*Math.max(1,SOLO_MISSIONS.filter(m=>!JSON.parse(localStorage.getItem("kyohanExclusions")||"[]").includes(m.type)).length))]?.text||missions[0]:missions[Math.floor(Math.random()*missions.length)]),action:"",guess:"",title:""};
+ }else state.mode=mode;
+ save();$("mission").textContent=state.mission;show("missionScreen");
+}
+function act(action){
+ state.action=action;save();phase=0;seconds=30;
+ show("answer");renderAct();
+ clearInterval(timer);
+ timer=setInterval(()=>{seconds--;if(seconds<=0)nextAct();else renderTimer()},1000);
+}
+function renderTimer(){$("timer").textContent="残り "+Math.max(seconds,0)+" 秒"}
+function renderAct(){
+ renderTimer();
+ if(phase===0){
+  $("actLabel").textContent="第一幕｜推理";
+  $("answerTitle").textContent="相手は何を仕掛けていた？";
+  $("answerText").textContent="あなたの行動：「"+state.action+"」。相手の任務を推理してください。";
+  $("guess").style.display="block";$("next").textContent="推理を確定する";
+ }else if(phase===1){
+  $("actLabel").textContent="第二幕｜開封";
+  $("answerTitle").textContent="昨日の自分からの手紙";
+  $("answerText").textContent="あなたの推理：「"+(state.guess||"未入力")+"」。真実は、今日の任務そのものが昨日のあなたからの仕掛けでした。";
+  $("guess").style.display="none";$("next").textContent="称号を受け取る";
+ }else{
+  clearInterval(timer);$("timer").textContent="";
+  state.title=state.action==="遂行した"?"影の遂行者":state.action==="見破りを告発した"?"鋭い告発者":"静かな共犯者";
+  save();
+  let h=JSON.parse(localStorage.getItem('kyohanHistory')||'[]');
+  if(!h.length||h[0].date!==state.date||h[0].title!==state.title){h.unshift({date:state.date,mission:state.mission,action:state.action,title:state.title});localStorage.setItem('kyohanHistory',JSON.stringify(h));}
+  $("actLabel").textContent="第三幕｜称号";
+  $("answerTitle").textContent=state.title;
+  $("answerText").textContent="今日の事件は閉じました。記録はこの端末の中だけに残ります。";
+  $("guess").style.display="none";$("next").textContent="入口へ戻る";
+ }
+}
+function nextAct(){
+ if(phase===0){state.guess=$("guess").value.trim();save()}
+ if(phase>=2){show("entry");showSaved();return}
+ phase++;renderAct();
+}
+function showSaved(){
+ if(state?.title)$("saved").textContent="前回の称号："+state.title;
+}
+showSaved();
+const bgm=document.getElementById('bgm');
+const bgmButton=document.getElementById('bgmButton');
+bgmButton.addEventListener('click',async()=>{
+  if(bgm.paused){
+    try{await bgm.play();bgmButton.classList.add('playing');bgmButton.setAttribute('aria-label','BGMを停止');bgmButton.setAttribute('aria-pressed','true');}
+    catch(e){console.error('BGMを再生できませんでした。',e);}
+  }else{
+    bgm.pause();bgmButton.classList.remove('playing');bgmButton.setAttribute('aria-label','BGMを再生');bgmButton.setAttribute('aria-pressed','false');
+  }
+});
+
+function get(){return state||{}}
+function goHome(){show('entry');showSaved();}
+function openJournal(){showJournal();show('journal');}
+function openSeal(){show('seal');}
+function openSettings(){loadExclusions();show('settings');}
+function savePrediction(){
+  let v=document.getElementById('prediction').value.trim();
+  if(!v){document.getElementById('sealMessage').textContent='予測を入力してください。';return}
+  if(!state)state={date:new Date().toDateString(),mode:'solo',mission:'',action:'',guess:'',title:''};
+  state.prediction=v;state.predictionDate=new Date().toISOString();save();
+  document.getElementById('prediction').value='';
+  document.getElementById('sealMessage').textContent='封をしました。明日のあなたが開きます。';
+}
+function showJournal(){
+  let h=JSON.parse(localStorage.getItem('kyohanHistory')||'[]');
+  document.getElementById('records').innerHTML=h.length?h.map(x=>`<article><strong>${x.title||'称号なし'}</strong><br>${x.date||''}<br>行動：${x.action||'記録なし'}<br>任務：${x.mission||'記録なし'}</article>`).join(''):'<p>まだ記録はありません。</p>';
+}
+function saveExclusions(){
+  let values=[...document.querySelectorAll('#exclusions input:checked')].map(x=>x.value);
+  localStorage.setItem('kyohanExclusions',JSON.stringify(values));
+  document.getElementById('exclusionMessage').textContent='保存しました。';
+}
+function loadExclusions(){
+  let values=JSON.parse(localStorage.getItem('kyohanExclusions')||'[]');
+  document.querySelectorAll('#exclusions input').forEach(x=>x.checked=values.includes(x.value));
+}
+function exportData(){
+  let blob=new Blob([JSON.stringify({game:get(),history:JSON.parse(localStorage.getItem('kyohanHistory')||'[]'),exclusions:JSON.parse(localStorage.getItem('kyohanExclusions')||'[]')},null,2)],{type:'application/json'});
+  let a=document.createElement('a'),url=URL.createObjectURL(blob);
+  a.href=url;a.download='kyohan-records.json';a.click();URL.revokeObjectURL(url);
+}
+function deleteAll(){
+  if(!confirm('すべての記録と設定を削除しますか？'))return;
+  ['kyohansha','kyohanHistory','kyohanExclusions'].forEach(k=>localStorage.removeItem(k));
+  location.reload();
+}
+loadExclusions();
+
+const circleKey='kyohanCircle';
+const circleGet=()=>JSON.parse(localStorage.getItem(circleKey)||'{"members":[],"pending":[]}');
+const circleSave=x=>localStorage.setItem(circleKey,JSON.stringify(x));
+const code=()=>Math.random().toString(36).slice(2,8).toUpperCase();
+function openCircle(){renderCircle();show('circle');}
+function makeInvite(){let c=circleGet(),id=code();c.pending.push({id,role:'host'});circleSave(c);document.getElementById('inviteCode').textContent=id;}
+function acceptInvite(){let id=document.getElementById('inviteInput').value.trim().toUpperCase();if(!id)return;let c=circleGet();if(!c.members.includes(id))c.members.push(id);circleSave(c);document.getElementById('replyCode').textContent=code();renderCircle();}
+function confirmPartner(){let id=document.getElementById('confirmInput').value.trim().toUpperCase();let c=circleGet(),p=c.pending[0];if(!id||!p)return;if(!c.members.includes(p.id))c.members.push(p.id);c.pending=[];circleSave(c);renderCircle();}
+function dissolvePartner(i){let c=circleGet();c.members.splice(i,1);circleSave(c);renderCircle();}
+function renderCircle(){let c=circleGet(),box=document.getElementById('circleList');if(!box)return;let nodes=['あなた',...c.members];let title=nodes.length>=3?'三角共犯が成立しています':'共犯者を待っています';box.innerHTML='<strong>'+title+'</strong><br>'+nodes.map((n,i)=>'<span class="node">'+n+(i?' <button onclick="dissolvePartner('+(i-1)+')">解消</button>':'')+'</span>').join('<div class="link">↕</div>');}
+renderCircle();
+</script>
+</body>
+</html>
