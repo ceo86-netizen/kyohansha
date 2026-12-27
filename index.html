@@ -56,7 +56,43 @@ textarea{width:100%;min-height:120px;padding:16px;margin-top:12px;border:1px sol
 </head>
 <body>
 <main>
-<section id="entry" class="screen active">
+<section id="noahGate" class="screen active">
+<style>
+#noahGate{position:relative;isolation:isolate;overflow:hidden;min-height:100dvh;padding:34px 18px;color:white;background:linear-gradient(#6db6e9 0%,#a8d8ef 34%,#e8f3d8 58%,#9fc27d 59%,#5f914f 100%)}
+#noahGate:before{content:'';position:absolute;inset:0;z-index:-3;background:radial-gradient(circle at 78% 12%,#fff7c7 0 42px,rgba(255,247,199,.55) 70px,transparent 150px)}
+#noahGate .landscape{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:1200px;max-width:none;z-index:-2;pointer-events:none}
+#noahGate .sparkles{position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle,#fff 0 1px,transparent 2px) 8% 18%/120px 150px,radial-gradient(circle,#fff8b8 0 1px,transparent 2px) 72% 12%/170px 190px,radial-gradient(circle,#fff 0 1px,transparent 2px) 38% 38%/140px 170px;opacity:.75;animation:gateFloat 9s linear infinite}
+#noahGate .wrap{position:relative;z-index:2;max-width:490px;margin:0 auto}
+#noahGate .eyebrow{text-align:center;letter-spacing:.35em;font-size:12px;font-weight:700;color:#fff;text-shadow:0 2px 12px #245}
+#noahGate h1{text-align:center;font-size:clamp(34px,10vw,58px);line-height:1.08;margin:12px 0;text-shadow:0 3px 0 #2d5b78,0 10px 28px #0008;animation:gateAppear .8s ease both}
+#noahGate .lead{text-align:center;font-size:17px;line-height:1.8;text-shadow:0 2px 10px #14354d;animation:gateAppear 1s .15s ease both}
+#noahGate .hero{display:flex;align-items:flex-end;gap:8px;margin:8px -4px 0;animation:gateAppear 1s .3s ease both}
+#noahGate .bubble{flex:1;background:#fffffff2;color:#26303d;border-radius:18px;padding:15px;line-height:1.75;box-shadow:0 12px 30px #173b5544;position:relative}
+#noahGate .bubble:after{content:'';position:absolute;right:-9px;bottom:32px;border-left:11px solid #fffffff2;border-top:7px solid transparent;border-bottom:7px solid transparent}
+#noahGate .noah{width:47%;max-width:230px;max-height:330px;object-fit:contain;filter:drop-shadow(0 16px 18px #173b5566);animation:gateHover 3.2s ease-in-out infinite}
+#noahGate .guide{background:#102d45cc;border:1px solid #ffffff55;border-radius:18px;padding:15px 18px;line-height:1.85;backdrop-filter:blur(8px);box-shadow:0 14px 35px #173b5540;animation:gateAppear 1s .45s ease both}
+#noahGate .promise{text-align:center;font-size:12px;color:#fff0d4;line-height:1.8;margin:12px auto}
+#noahGate button{border:0;border-radius:999px;padding:15px 35px;font-size:16px;font-weight:800;color:#352718;background:linear-gradient(110deg,#ffe9b0,#dca75c);box-shadow:0 5px 0 #80562f,0 10px 25px #121b3b88;cursor:pointer;transition:.2s}
+#noahGate button:hover{transform:translateY(-3px);filter:brightness(1.1)}
+#noahGate .foot{font-size:10px;color:#fff2d2;margin-top:15px}
+@keyframes gateFloat{50%{transform:translateY(-20px);opacity:.4}}
+@keyframes gateHover{50%{transform:translateY(-9px)}}
+@keyframes gateAppear{from{opacity:0;transform:translateY(25px) scale(.9)}to{opacity:1;transform:none}}
+</style>
+<svg class="landscape" viewBox="0 0 1200 520" aria-hidden="true"><path d="M0 350 L180 170 L300 300 L470 90 L650 300 L790 150 L940 320 L1060 210 L1200 330 L1200 520 L0 520Z" fill="#7fa9bd"/><path d="M0 420 Q260 330 520 410 T1200 390 L1200 520 L0 520Z" fill="#78a95f"/><path d="M0 475 Q300 410 650 470 T1200 455 L1200 520 L0 520Z" fill="#4e7f43"/><g fill="#d8cfb6" opacity=".9"><rect x="850" y="275" width="18" height="95"/><rect x="900" y="250" width="20" height="120"/><rect x="950" y="285" width="16" height="85"/><rect x="835" y="245" width="150" height="16"/><path d="M825 245 L910 200 L995 245Z"/></g><g fill="#315b3a"><path d="M90 440 l25-75 25 75Z"/><path d="M150 455 l22-65 22 65Z"/><path d="M1040 450 l25-80 25 80Z"/></g></svg>
+<div class="sparkles"></div>
+<div class="wrap">
+<div class="eyebrow">LIFE ADVENTURE</div>
+<h1>ノアと<br>暮らしの冒険帳</h1>
+<p class="lead">あなたの人生を、冒険にしよう。<br>カードを1枚引いて、5分だけ冒険して。<br>ノアが全部、記録するから。</p>
+<div class="hero"><div class="bubble">……来たわね。ここは、日常の小さな不便を倒して、人生を数%ずつ良くする冒険の入口よ。今日はどんな冒険にする？</div><img class="noah" src="noah.webp" alt="ノア"></div>
+<div class="guide"><b>冒険の進め方</b><br>① 生活の「ちょっと嫌なこと」を見つける<br>② 5分以内の作戦を決める<br>③ 現実で試して、結果を記録する<br>④ 足跡が残り、明日は昨日の続きから始まる</div>
+<p class="promise">大きな夢も、立派な努力もいらない。<br>今日の生活を、ほんの少しだけ面白くしよう。</p>
+<div style="text-align:center"><button onclick="naOpen()">✦ 冒険を始める ✦</button><div class="foot">サーバー不要 ・ 記録はこの端末の中だけ</div></div>
+</div>
+</section>
+
+<section id="entry" class="screen">
 <button id="bgmButton" class="bgm-button" type="button" aria-label="BGMを再生" aria-pressed="false">♪</button>
 <audio id="bgm" src="moonlight-violin.mp3" loop preload="none"></audio>
 <div class="tag">共犯者</div>
