@@ -34,6 +34,25 @@ button:active{background:#333}
 .share-code{font-size:24px;letter-spacing:4px;text-align:center;padding:14px;border:1px dashed #666;border-radius:10px;margin:10px 0}
 textarea{width:100%;min-height:120px;padding:16px;margin-top:12px;border:1px solid #555;border-radius:10px;background:#171717;color:white;font-size:16px;font-family:inherit}
 </style>
+<style>
+#adventure{text-align:center;padding:22px 12px}
+#adventure h2{font-size:26px;margin:8px}
+#adventure .intro{color:#aaa;font-size:13px;margin:12px 0 24px}
+#adventureCards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.adventureCard{height:190px;border:1px solid #9C8054;border-radius:14px;background:linear-gradient(145deg,#40354A,#171520);color:white;padding:10px 5px;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;align-items:center}
+.adventureCard:active{transform:scale(.96)}
+.adventureCard .back{font-size:42px;color:#E8C98E;margin:auto}
+.adventureCard .front{display:none;flex-direction:column;gap:8px}
+.adventureCard.flipped{background:linear-gradient(145deg,#6A5030,#29202B);border:2px solid #E7C783}
+.adventureCard.flipped .back{display:none}
+.adventureCard.flipped .front{display:flex}
+.adventureCard strong{font-size:14px}
+.adventureCard small{font-size:10px;color:#E5D8C4}
+#adventureReveal{display:none;text-align:left;margin-top:22px;padding:18px;border:1px solid #9C8054;border-radius:15px;background:linear-gradient(145deg,#30283A,#19171D)}
+#adventureReveal h3{margin:0 0 10px;font-size:21px}
+#adventureReveal p{line-height:1.8;color:#ddd}
+#adventureReveal button{width:100%;padding:15px;border:0;border-radius:10px;background:#E7C783;color:#171520;font-weight:bold}
+</style>
 </head>
 <body>
 <main>
@@ -41,8 +60,8 @@ textarea{width:100%;min-height:120px;padding:16px;margin-top:12px;border:1px sol
 <button id="bgmButton" class="bgm-button" type="button" aria-label="BGMを再生" aria-pressed="false">♪</button>
 <audio id="bgm" src="moonlight-violin.mp3" loop preload="none"></audio>
 <div class="tag">共犯者</div>
-<h1>今日の生活に、秘密を1つ仕掛けよう。</h1>
-<button class="primary" onclick="openCardDraw()">引け。10分以内にやれ</button>
+<h1>今日の人生に、冒険を引こう。</h1>
+<button class="primary" onclick="openAdventure()">今日の冒険を引く</button>
 <button onclick="openAmbush()">襲撃を受ける</button>
 <button onclick="start('pair')">共犯者を作る</button>
 <button onclick="openSeal()">封をする</button>
@@ -163,6 +182,14 @@ textarea{width:100%;min-height:120px;padding:16px;margin-top:12px;border:1px sol
   <div id="drawnMission" class="mission"></div>
   <p id="drawTimer"></p>
   <button class="primary" id="drawDone" onclick="doneDraw()" style="display:none">遂行した</button>
+  <button onclick="goHome()">入口へ戻る</button>
+</section>
+<section id="adventure" class="screen">
+  <div class="tag">ADVENTURE</div>
+  <h2>今日の人生に、冒険を引こう。</h2>
+  <p class="intro">伏せられた3枚から1枚選ぶ。めくれた冒険が、今日の現実を少し変える。</p>
+  <div id="adventureCards"></div>
+  <div id="adventureReveal"></div>
   <button onclick="goHome()">入口へ戻る</button>
 </section>
 </main>
@@ -364,6 +391,40 @@ function doneDraw(){
   document.getElementById('drawDone').style.display='none';
   document.getElementById('drawCard').style.display='block';
   document.getElementById('drawCard').textContent='連鎖任務を引く（'+drawCount+'枚目）';
+}
+
+const adventures=[
+  {title:'未発見の領域',type:'発見',story:'いつもの世界には、まだあなたが知らない景色が眠っている。',mission:'今日、見慣れた場所を少しだけ冒険しよう。今まで気づかなかったものを一つ発見したら、それが今日の戦利品だ。',record:'何を発見した？'},
+  {title:'名もなき仲間',type:'創造',story:'あなたの身近な物は、まだ本当の名前を持っていない。',mission:'身近な物を一つ選び、今日だけの秘密の名前を授けよう。その物を見るたび、今日の冒険を思い出す。',record:'どんな名前を授けた？'},
+  {title:'未来への道標',type:'記憶',story:'明日のあなたは、今日のあなたからの合図を待っている。',mission:'明日の自分が見つける目印を、今日の世界に一つ残そう。明日それを見つけたら、冒険は完成する。',record:'何を目印にした？'}
+];
+let selectedAdventure=null;
+function openAdventure(){
+  selectedAdventure=null;
+  show('adventure');
+  document.getElementById('adventureReveal').style.display='none';
+  const box=document.getElementById('adventureCards');box.innerHTML='';
+  adventures.forEach((a,i)=>{
+    const card=document.createElement('button');
+    card.className='adventureCard';
+    card.innerHTML='<div class="back">✦</div><div class="front"><strong>'+a.title+'</strong><small>'+a.type+'</small></div><small>今日の運命</small>';
+    card.onclick=()=>drawAdventure(i,card);
+    box.appendChild(card);
+  });
+}
+function drawAdventure(i,el){
+  if(selectedAdventure)return;
+  selectedAdventure=adventures[i];
+  document.querySelectorAll('.adventureCard').forEach(c=>c.disabled=true);
+  el.disabled=false;el.classList.add('flipped');
+  const r=document.getElementById('adventureReveal');
+  r.style.display='block';
+  r.innerHTML='<h3>'+selectedAdventure.title+'</h3><p>'+selectedAdventure.story+'</p><p>'+selectedAdventure.mission+'</p><p>冒険の記録：'+selectedAdventure.record+'</p><button onclick="beginAdventure()">この冒険に出る</button>';
+}
+function beginAdventure(){
+  if(!selectedAdventure)return;
+  start('solo');
+  if(state){state.mission=selectedAdventure.mission;state.adventureTitle=selectedAdventure.title;save();document.getElementById('mission').textContent=state.mission;}
 }
 </script>
 </body>
