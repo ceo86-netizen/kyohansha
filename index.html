@@ -25,6 +25,10 @@ button:active{background:#333}
 #circleList{border:1px solid #444;border-radius:12px;padding:14px;margin:15px 0;line-height:2}
 #circleList .node{display:inline-block;padding:8px 12px;border:1px solid #777;border-radius:20px;margin:5px}
 #circleList .link{color:#888;text-align:center}
+#soloCase .clue{text-align:left;background:#171717;border:1px solid #555;margin:8px 0}
+#soloCase .clue.opened{border-color:#fff;background:#242424;line-height:1.7}
+#caseChoice{border-top:1px solid #444;margin-top:20px;padding-top:15px}
+#caseChoice p{color:#ddd}
 .letter{border:1px solid #666;border-radius:14px;padding:22px;margin:24px 0;line-height:1.9;background:#111;font-size:19px}
 #soloLetterNote{color:#aaa;line-height:1.8}
 .share-code{font-size:24px;letter-spacing:4px;text-align:center;padding:14px;border:1px dashed #666;border-radius:10px;margin:10px 0}
@@ -38,7 +42,7 @@ textarea{width:100%;min-height:120px;padding:16px;margin-top:12px;border:1px sol
 <audio id="bgm" src="moonlight-violin.mp3" loop preload="none"></audio>
 <div class="tag">共犯者</div>
 <h1>あなたの友達は今、あなたに何かを言わせようとしています。<br>友達がいない日は、昨日の自分が仕掛けています。</h1>
-<button class="primary" onclick="openSoloReveal()">1人で始める</button>
+<button class="primary" onclick="openSoloCase()">1人で始める</button>
 <button onclick="openAmbush()">襲撃を受ける</button>
 <button onclick="start('pair')">共犯者を作る</button>
 <button onclick="openSeal()">封をする</button>
@@ -131,6 +135,24 @@ textarea{width:100%;min-height:120px;padding:16px;margin-top:12px;border:1px sol
   <p id="ambushTimer"></p>
   <button class="primary" id="ambushStart" onclick="startAmbush()">襲撃を待つ</button>
   <button id="ambushDone" onclick="doneAmbush()" style="display:none">遂行した</button>
+  <button onclick="goHome()">入口へ戻る</button>
+</section>
+<section id="soloCase" class="screen">
+  <div class="tag">CASE 001 / 未解決事件</div>
+  <h1>何かがおかしい。</h1>
+  <p>昨日の夜、あなたの時間が10分、消えています。3つの証拠を開けてください。全部開けた人だけが、今日の事件を選べます。</p>
+  <div id="clueArea">
+    <button class="clue" onclick="openClue(this,0)">証拠Aを開く</button>
+    <button class="clue" onclick="openClue(this,1)">証拠Bを開く</button>
+    <button class="clue" onclick="openClue(this,2)">証拠Cを開く</button>
+  </div>
+  <div id="caseChoice" style="display:none">
+    <p>今日の事件はどれだと思いますか？</p>
+    <button onclick="chooseCase('words')">言葉の違和感</button>
+    <button onclick="chooseCase('color')">色の違和感</button>
+    <button onclick="chooseCase('objects')">物の違和感</button>
+  </div>
+  <p id="caseProgress"></p>
   <button onclick="goHome()">入口へ戻る</button>
 </section>
 </main>
@@ -296,6 +318,18 @@ function startAmbush(){
   },wait);
 }
 function doneAmbush(){clearInterval(ambushTimerId);document.getElementById('ambushNote').textContent='遂行した。今日の襲撃を生き延びた。';document.getElementById('ambushTimer').textContent='';document.getElementById('ambushDone').style.display='none';}
+
+const clues=['あなたが今日、無意識に見落とした言葉がある。','いつも見ている景色に、見ていない色がある。','毎日触れている物に、まだ知らない使い方がある。'];
+let openedClues=new Set();
+function openSoloCase(){openedClues=new Set();document.querySelectorAll('#clueArea .clue').forEach((b,i)=>{b.classList.remove('opened');b.textContent='証拠'+'ABC'[i]+'を開く';});document.getElementById('caseChoice').style.display='none';updateCaseProgress();show('soloCase');}
+function updateCaseProgress(){let solved=JSON.parse(localStorage.getItem('kyohanHistory')||'[]').length;document.getElementById('caseProgress').textContent='解決した事件：'+solved+'件';}
+function openClue(btn,i){if(openedClues.has(i))return;openedClues.add(i);btn.classList.add('opened');btn.textContent='証拠'+'ABC'[i]+'：'+clues[i];if(openedClues.size===3)document.getElementById('caseChoice').style.display='block';}
+function chooseCase(type){
+  if(openedClues.size!==3)return;
+  const caseMissions={words:'今日、目にした言葉を一つ選べ。普段と違う意味に読み替えてみろ。',color:'今日、普段は意識しない色を3つ見つける。',objects:'今日、身近な物を一つ選べ。その物の特徴を3つ発見しろ。'};
+  start('solo');
+  if(state){state.mission=caseMissions[type];state.caseChoice=type;save();document.getElementById('mission').textContent=state.mission;}
+}
 </script>
 </body>
 </html>
