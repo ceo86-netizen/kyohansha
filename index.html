@@ -420,5 +420,39 @@ window.addEventListener("storage",event=>{if(event.key===historyKey)render()});
 })();
 </script>
 
+
+<style>
+#sqReturnPanel{margin:12px 0;padding:17px;border-radius:17px;background:linear-gradient(145deg,#293a40,#4a493e);color:#fff;border:1px solid #c4a878;line-height:1.7}
+#sqReturnPanel h3{margin:0 0 8px;color:#f0d7a5;font-size:19px}
+#sqReturnPanel p{font-size:14px;margin:7px 0}
+#sqReturnButton{margin-top:10px;padding:10px 18px;border-radius:24px;border:1px solid #e0c995;background:#665b43;color:white}
+</style>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const KEY="sqReturnV1";
+const start=$("sqStart");if(!start)return;
+const today=new Date().toLocaleDateString("en-CA");
+let previous="";
+try{previous=localStorage.getItem(KEY)||"";localStorage.setItem(KEY,today)}catch(e){}
+if(!previous||previous>=today)return;
+const parse=value=>{const parts=value.split("-").map(Number);return parts.length===3?Date.UTC(parts[0],parts[1]-1,parts[2]):NaN};
+const gap=Math.round((parse(today)-parse(previous))/86400000);
+if(!Number.isFinite(gap)||gap<2)return;
+const panel=document.createElement("section");panel.id="sqReturnPanel";
+const heading=document.createElement("h3");heading.textContent="おかえり。冒険の続きはここから。";
+const body=document.createElement("p");
+body.textContent=gap>=7?"前に来てから"+gap+"日。少し間が空いたね。でも、冒険は消えていないよ。":gap+"日ぶりだね。休んでいた時間も、あなたの人生の一部だよ。";
+const message=document.createElement("p");message.textContent="できなかった日を取り戻す必要はない。今日の小さな一歩から始めよう。";
+const button=document.createElement("button");button.id="sqReturnButton";button.type="button";button.textContent="今日の冒険へ戻る";
+panel.append(heading,body,message,button);
+start.parentNode.insertBefore(panel,start);
+const wrap=$("sqNoahWrap");
+if(wrap)wrap.querySelectorAll("img").forEach(img=>{img.classList.toggle("active",img.src.endsWith("/noah-19.webp"))});
+if($("sqBubble"))$("sqBubble").textContent="おかえり。待ってたよ。今日は小さく始めよう。";
+button.addEventListener("click",()=>{panel.remove();$("sqCards")?.scrollIntoView({behavior:"smooth",block:"center"})});
+})();
+</script>
+
 </section>
 </body></html>
